@@ -1,4 +1,4 @@
-name: Build WebView APK (Live URL)
+name: Build Offline-First Hybrid APK
 
 on:
   push:
@@ -23,27 +23,92 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Init Capacitor with Live GitHub Pages URL
+      - name: Build Hybrid Offline+Online Shell
         run: |
           mkdir -p www
-          echo "<h1>Loading...</h1>" > www/index.html
+          cp index.html www/fallback.html
+          cat << 'EOF' > www/index.html
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+            <style>html,body{margin:0;padding:0;background:#0f172a;color:#94a3b8;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}</style>
+          </head>
+          <body>
+            <div id="status">正在检查版本更新...</div>
+            <script>
+              const REMOTE_URL = "https://minato799.github.io/webskillduel/index.html";
+              const CACHE_KEY = "skillduel_cached_html";
+
+              function renderHtml(html) {
+                document.open();
+                document.write(html);
+                document.close();
+              }
+
+              async function loadFallback() {
+                const cached = localStorage.getItem(CACHE_KEY);
+                if (cached) {
+                  renderHtml(cached);
+                  return;
+                }
+                const res = await fetch("./fallback.html");
+                const fallbackHtml = await res.text();
+                renderHtml(fallbackHtml);
+              }
+
+              async function boot() {
+                if (!navigator.onLine) {
+                  await loadFallback();
+                  return;
+                }
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 3500);
+                try {
+                  const res = await fetch(REMOTE_URL + "?t=" + Date.now(), {
+                    signal: controller.signal,
+                    cache: "no-store"
+                  });
+                  clearTimeout(timer);
+                  if (!res.ok) throw new Error("HTTP " + res.status);
+                  const latestHtml = await res.text();
+                  if (latestHtml.includes("</html>")) {
+                    localStorage.setItem(CACHE_KEY, latestHtml);
+                    renderHtml(latestHtml);
+                    return;
+                  }
+                } catch (e) {
+                  clearTimeout(timer);
+                }
+                await loadFallback();
+              }
+
+              boot();
+            </script>
+          </body>
+          </html>
+          EOF
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          cat << 'EOF' > capacitor.config.json
-          {
-            "appId": "com.minato.skillduel",
-            "appName": "随机技能对决",
-            "webDir": "www",
-            "server": {
-              "url": "https://minato799.github.io/webskillduel/",
-              "cleartext": true
-            }
-          }
-          EOF
+          npx cap init "随机技能对决" "com.minato.skillduel" --web-dir www
           npx cap add android
 
-      - name: Build Signed Debug APK
+      - name: Fix Kotlin Duplicate Classes & Build APK
         run: |
+          cat << 'EOF' >> android/app/build.gradle
+
+          dependencies {
+              constraints {
+                  implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22") {
+                      because("kotlin-stdlib-jdk7 is now a part of kotlin-stdlib")
+                  }
+                  implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22") {
+                      because("kotlin-stdlib-jdk8 is now a part of kotlin-stdlib")
+                  }
+              }
+          }
+          EOF
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -51,5 +116,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: skillduel-webview-live-apk
+          name: skillduel-hybrid-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
