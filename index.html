@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Random Skill Duel</title>
+  <title>随机技能对决 - Random Skill Duel</title>
   <link rel="manifest" href="manifest.json" />
   <style>
     :root {
@@ -149,7 +149,16 @@
 
 <script>
 const MAX_ROUNDS = 12, MAX_HP = 25, MAX_MP = 12, START_HP = 20, START_MP = 1, START_SKILLS = 4, MAX_SKILLS = 9;
-const BOT_PERSONAS = [["林默","Leo"],["陈屿","Ethan"],["苏晴","Chloe"],["顾北","Noah"],["陆离","Lucas"],["沈星","Maya"],["江川","Liam"],["周燃","Zoe"]];
+const BOT_PERSONAS = [
+  ["利奥", "Leo"],
+  ["伊桑", "Ethan"],
+  ["克洛伊", "Chloe"],
+  ["诺亚", "Noah"],
+  ["卢卡斯", "Lucas"],
+  ["玛雅", "Maya"],
+  ["利亚姆", "Liam"],
+  ["佐伊", "Zoe"]
+];
 const SKILL_DB = {
   "攻击": { name:["攻击","Attack"], tag:["常规","Normal"], desc:["造成等同当前\nMP 的伤害","Damage equal\nto current MP"], color:"#93c5fd" },
   "重击": { name:["重击","Heavy"], tag:["-2 MP","-2 MP"], desc:["造成 MP + 3\n点爆发伤害","Deal MP + 3\nburst damage"], color:"#fca5a5" },
@@ -186,7 +195,6 @@ const drawSkill = (ex = null) => {
 };
 const canReforge = (myHp, oppHp) => oppHp <= 5 || myHp >= 20;
 
-// Web Audio API 合成柔和音效
 let audioCtx = null;
 function playSfx(name) {
   if (!soundOn) return;
