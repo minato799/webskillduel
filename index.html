@@ -5,14 +5,525 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Random Skill Duel</title>
   <link rel="manifest" href="manifest.json" />
-</head>
-<body style="background:#121212;color:#fff;font-family:sans-serif;text-align:center;padding:40px;">
-  <h1>Random Skill Duel</h1>
-  <button onclick="alert('测试触发技能！')" style="padding:12px 24px;font-size:18px;">释放随机技能</button>
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js');
+  <style>
+    :root {
+      --bg: #111215; --panel: #181a1f; --elev: #21242b; --card: #24272f;
+      --border: #4b5563; --text: #f3f4f6; --sub: #9ca3af;
+      --hp: #34d399; --mp: #60a5fa; --warn: #fbbf24; --danger: #f87171; --intel: #a78bfa;
     }
-  </script>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+    button { border: none; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; background: var(--elev); color: var(--text); font-size: 14px; transition: transform .08s, opacity .15s; }
+    button:active { transform: scale(0.96); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--elev); color: var(--text); font-size: 14px; outline: none; }
+    .hidden { display: none !important; }
+    /* Menu */
+    #menu { max-width: 960px; width: 100%; margin: auto; padding: 16px; display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+    @media (max-width: 720px) { #menu { grid-template-columns: 1fr; } }
+    .panel { background: var(--panel); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+    .title { font-size: 22px; font-weight: 800; text-align: center; margin: 4px 0 8px; letter-spacing: 2px; }
+    .diff-btn.active { background: var(--warn); color: var(--bg); }
+    .skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .skill-ref { background: var(--elev); border-radius: 8px; padding: 10px; text-align: center; }
+    .skill-ref .sname { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
+    .skill-ref .sdesc { font-size: 12px; color: var(--sub); line-height: 1.35; }
+    /* Arena */
+    #arena { max-width: 960px; width: 100%; margin: 0 auto; padding: 10px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .top-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; background: var(--panel); padding: 10px 12px; border-radius: 10px; }
+    .top-info { display: flex; gap: 12px; font-weight: 700; font-size: 13px; flex-wrap: wrap; }
+    .top-btns { display: flex; gap: 6px; }
+    .top-btns button { padding: 6px 10px; font-size: 12px; }
+    .status-box { background: var(--panel); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px; }
+    .bar-wrap { height: 10px; background: #262932; border-radius: 6px; overflow: hidden; }
+    .bar-fill { height: 100%; transition: width .25s ease; }
+    .intel-line { font-size: 12px; color: var(--intel); font-weight: 600; word-break: break-all; }
+    .stage { background: var(--elev); border-radius: 10px; padding: 12px; text-align: center; min-height: 76px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+    .stage-main { font-size: 15px; font-weight: 800; }
+    .stage-sub { font-size: 12px; color: var(--warn); }
+    .hand-wrap { display: flex; gap: 10px; overflow-x: auto; padding: 14px 4px 8px; min-height: 175px; align-items: flex-end; }
+    .card { flex: 0 0 112px; height: 154px; background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; text-align: center; cursor: pointer; transition: transform .15s, border-color .15s; }
+    .card:hover:not(.disabled) { transform: translateY(-10px); }
+    .card.disabled { opacity: 0.45; cursor: not-allowed; }
+    .card.is-new { border-width: 2px; }
+    .c-tag { font-size: 10px; font-weight: 800; }
+    .c-name { font-size: 16px; font-weight: 800; }
+    .c-desc { font-size: 11px; color: var(--sub); line-height: 1.25; white-space: pre-line; }
+    .c-prev { font-size: 12px; font-weight: 800; }
+    /* Overlays */
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
+    .modal-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; width: 100%; max-width: 420px; max-height: 80vh; display: flex; flex-direction: column; gap: 10px; }
+    .log-list { overflow-y: auto; max-height: 50vh; font-size: 13px; color: var(--sub); display: flex; flex-direction: column; gap: 6px; }
+    .emote-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pass-screen { position: fixed; inset: 0; background: var(--bg); z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
+  </style>
+</head>
+<body>
+  <!-- 主菜单 -->
+  <div id="menu">
+    <div class="panel">
+      <div class="row">
+        <button id="btn-lang" style="color:var(--mp)">中文 / EN</button>
+        <button id="btn-sfx" style="color:var(--hp)">SFX ON</button>
+      </div>
+      <div class="title" id="m-title">随 机 技 能 对 决</div>
+      <input id="inp-nick" maxlength="16" placeholder="玩家昵称" />
+      <div class="row" id="diff-row">
+        <button class="diff-btn" data-d="easy">轻松</button>
+        <button class="diff-btn active" data-d="normal">标准</button>
+        <button class="diff-btn" data-d="hard">高手</button>
+      </div>
+      <button id="btn-ai" style="background:#2563eb;">训练模式</button>
+      <button id="btn-2p" style="background:#059669;">本地双人</button>
+    </div>
+    <div class="panel">
+      <div id="m-sheet" style="font-weight:700;color:var(--sub);text-align:center;">技能简表</div>
+      <div class="skill-grid" id="skill-sheet"></div>
+    </div>
+  </div>
+
+  <!-- 战场 -->
+  <div id="arena" class="hidden">
+    <div class="top-bar">
+      <div class="top-info">
+        <span id="lbl-round">R1/12</span>
+        <span id="lbl-turn"></span>
+        <span id="lbl-acts" style="color:var(--hp)"></span>
+      </div>
+      <div class="top-btns">
+        <button id="btn-emote" style="color:var(--warn)">表情</button>
+        <button id="btn-log" style="color:var(--mp)">战报</button>
+        <button id="btn-surr" style="color:var(--danger)">投降</button>
+        <button id="btn-menu" style="color:var(--sub)">菜单</button>
+      </div>
+    </div>
+
+    <div class="status-box">
+      <div class="stat-row">
+        <span id="opp-name">对手</span>
+        <span><span id="opp-hp" style="color:var(--hp)">20/25 HP</span> · <span id="opp-mp" style="color:var(--mp)">1/12 MP</span></span>
+      </div>
+      <div class="bar-wrap"><div id="opp-hp-bar" class="bar-fill" style="background:var(--hp);width:80%"></div></div>
+      <div class="intel-line" id="opp-intel"></div>
+    </div>
+
+    <div class="stage">
+      <div class="stage-main" id="stage-log">准备开始</div>
+      <div class="stage-sub" id="stage-sub"></div>
+    </div>
+
+    <div class="status-box">
+      <div class="stat-row">
+        <span id="me-name">我方</span>
+        <span><span id="me-hp" style="color:var(--hp)">20/25 HP</span> · <span id="me-mp" style="color:var(--mp)">1/12 MP</span></span>
+      </div>
+      <div class="bar-wrap"><div id="me-hp-bar" class="bar-fill" style="background:var(--hp);width:80%"></div></div>
+      <div class="row" style="margin-top:4px;">
+        <span id="hint-txt" style="font-size:12px;color:var(--sub);flex:2;">点击手牌出招</span>
+        <button id="btn-end" style="background:#374151;color:var(--warn);flex:1;">结束回合 (+1 MP)</button>
+      </div>
+    </div>
+
+    <div class="hand-wrap" id="hand-wrap"></div>
+  </div>
+
+  <!-- 传机遮罩（本地双人） -->
+  <div id="pass-screen" class="pass-screen hidden">
+    <h2 id="pass-text">请交给下一位玩家</h2>
+    <button id="btn-pass-ok" style="background:var(--hp);color:var(--bg);padding:14px 32px;font-size:16px;">点击查看手牌</button>
+  </div>
+
+  <!-- 弹窗 -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="row" style="justify-content:space-between;">
+        <strong id="modal-title"></strong>
+        <button id="modal-close" style="flex:0;padding:4px 10px;">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+<script>
+const MAX_ROUNDS = 12, MAX_HP = 25, MAX_MP = 12, START_HP = 20, START_MP = 1, START_SKILLS = 4, MAX_SKILLS = 9;
+const BOT_PERSONAS = [["林默","Leo"],["陈屿","Ethan"],["苏晴","Chloe"],["顾北","Noah"],["陆离","Lucas"],["沈星","Maya"],["江川","Liam"],["周燃","Zoe"]];
+const SKILL_DB = {
+  "攻击": { name:["攻击","Attack"], tag:["常规","Normal"], desc:["造成等同当前\nMP 的伤害","Damage equal\nto current MP"], color:"#93c5fd" },
+  "重击": { name:["重击","Heavy"], tag:["-2 MP","-2 MP"], desc:["造成 MP + 3\n点爆发伤害","Deal MP + 3\nburst damage"], color:"#fca5a5" },
+  "冲击": { name:["冲击","Shock"], tag:["常规","Normal"], desc:["固定造成\n5 点伤害","Deal fixed\n5 damage"], color:"#fcd34d" },
+  "计划": { name:["计划","Plan"], tag:["蓄能","Charge"], desc:["MP +3\n(上限 12)","Gain +3 MP\n(Max 12)"], color:"#c4b5fd" },
+  "治疗": { name:["治疗","Heal"], tag:["回复","Heal"], desc:["回复 MP÷2+2\n点生命值","Restore\nMP÷2 + 2 HP"], color:"#6ee7b7" },
+  "爆破": { name:["爆破","Blast"], tag:["换血/重铸","Drain/Reforge"], desc:["换血(留敌5HP)\n敌≤5或己≥20重铸","Drain (min 5 HP)\nReforge ≤5/≥20"], color:"#fdba74" },
+  "掠夺": { name:["掠夺","Steal"], tag:["干扰","Disrupt"], desc:["偷取对手\n1 点 MP","Steal 1 MP\nfrom opponent"], color:"#67e8f9" },
+  "补给": { name:["补给","Supply"], tag:["免费","Free"], desc:["抽 2 张其他技能\n(不耗出招次数)","Draw 2 skills\n(Free action)"], color:"#f9a8d4" },
+  "侦察": { name:["侦察","Scout"], tag:["免费","Free"], desc:["2伤+窥2牌\n全明牌时抽1牌","2 dmg + peek 2\nDraw 1 if all seen"], color:"#a5b4fc" }
+};
+const SKILL_NAMES = Object.keys(SKILL_DB);
+const EMOTES = [
+  ["哈喽","Hello there"],["祝好运，玩开心","Good luck, have fun"],["打得不错！","Well played!"],["漂亮！","Brilliant!"],
+  ["哎哟","Oops"],["好痛！","Ouch!"],["你在打什么主意？","What are you planning?"],["该你了","Your turn"],
+  ["我们绝不投降！","We will never surrender!"],["GG！","GG!"]
+];
+const I18N = {
+  title:["随 机 技 能 对 决","RANDOM SKILL DUEL"], nick:["玩家昵称","Nickname"], easy:["轻松","Easy"], normal:["标准","Normal"], hard:["高手","Hard"],
+  ai:["训练模式","Training Mode"], p2:["本地双人","Local 2P"], sheet:["技能简表","Skill Sheet"], menu:["菜单","Menu"], surrender:["投降","Surrender"],
+  log:["战报","Log"], emote:["表情","Emote"], end_turn:["结束回合 (+1 MP)","End Turn (+1 MP)"], hint_act:["点击卡牌出招","Tap a card to cast"],
+  hint_wait:["等待对手行动...","Opponent's turn..."], again:["再来一局","Play Again"]
+};
+
+let lang = "zh", diff = "normal", soundOn = true, mode = null, game = null, aiTimer = null, passPending = false;
+const $ = id => document.getElementById(id);
+const li = () => lang === "en" ? 1 : 0;
+const tr = k => (I18N[k] || [k, k])[li()];
+const skName = sk => SKILL_DB[sk] ? SKILL_DB[sk].name[li()] : sk;
+const getMaxActs = r => Math.min(2, Math.floor((r - 1) / 3) + 1);
+const drawSkill = (ex = null) => {
+  const pool = ex ? SKILL_NAMES.filter(s => s !== ex) : SKILL_NAMES;
+  return pool[Math.floor(Math.random() * pool.length)];
+};
+const canReforge = (myHp, oppHp) => oppHp <= 5 || myHp >= 20;
+
+// Web Audio API 合成柔和音效
+let audioCtx = null;
+function playSfx(name) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const specs = {
+      cast: [[320,480,0.08,0.18]], heavy: [[190,95,0.16,0.25],[130,75,0.14,0.2]],
+      heal: [[523,523,0.07,0.16],[659,659,0.07,0.16],[784,784,0.11,0.18]], buff: [[440,660,0.11,0.16]],
+      turn: [[360,360,0.06,0.12]], win: [[523,523,0.09,0.18],[659,659,0.09,0.18],[784,784,0.09,0.18],[1046,1046,0.18,0.2]],
+      loss: [[392,370,0.12,0.16],[330,290,0.22,0.16]]
+    };
+    let t = audioCtx.currentTime;
+    for (const [fs, fe, dur, amp] of (specs[name] || [])) {
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = "sine"; osc.frequency.setValueAtTime(fs, t); osc.frequency.linearRampToValueAtTime(fe, t + dur);
+      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(amp, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + dur); t += dur;
+    }
+  } catch (e) {}
+}
+
+function getPreview(sk, mp, myHp, oppHp, hasUnk) {
+  const en = lang === "en";
+  if (sk === "攻击") return en ? `${mp} DMG` : `${mp} 伤`;
+  if (sk === "重击") return en ? `${mp+3} DMG` : `${mp+3} 伤`;
+  if (sk === "冲击") return en ? "5 DMG" : "5 伤";
+  if (sk === "计划") return `+${Math.min(3, MAX_MP - mp)} MP`;
+  if (sk === "治疗") return `+${Math.floor(mp/2)+2} HP`;
+  if (sk === "爆破") {
+    if (canReforge(myHp, oppHp)) return en ? "Reforge" : "免费重铸";
+    const v = Math.max(1, Math.floor(mp/2));
+    return en ? `${v}DMG/+${v}HP` : `${v}伤/+${v}血`;
+  }
+  if (sk === "掠夺") return en ? "Steal 1 MP" : "偷 1 MP";
+  if (sk === "补给") return en ? "+2 Skills" : "+2 技能";
+  if (sk === "侦察") return en ? (hasUnk ? "2DMG+Peek2" : "2DMG+Draw1") : (hasUnk ? "2伤+窥2牌" : "2伤+抽1牌");
+  return "";
+}
+
+class GameState {
+  constructor(p1, p2) { this.names = [p1, p2]; this.reset(); }
+  reset() {
+    const shuf = () => [...SKILL_NAMES, ...SKILL_NAMES].sort(() => Math.random() - 0.5).slice(0, START_SKILLS);
+    this.players = [
+      { hp: START_HP, mp: START_MP, skills: shuf(), known: Array(START_SKILLS).fill(false), newFlags: Array(START_SKILLS).fill(false) },
+      { hp: START_HP, mp: START_MP, skills: shuf(), known: Array(START_SKILLS).fill(false), newFlags: Array(START_SKILLS).fill(false) }
+    ];
+    this.firstPlayer = Math.random() < 0.5 ? 0 : 1;
+    this.activePlayer = this.firstPlayer;
+    this.turnsPlayed = 0; this.actionsLeft = 1; this.surrenderBy = null;
+    this.lastDraw = ""; this.lastActionLog = ""; this.lastEmote = "";
+    this.historyLogs = []; this.phase = "combat";
+    this.beginTurn(true);
+  }
+  get roundNum() { return Math.floor(this.turnsPlayed / 2) + 1; }
+  get maxActions() { return getMaxActs(this.roundNum); }
+  log(t) { this.historyLogs.push(t); if (this.historyLogs.length > 80) this.historyLogs.shift(); }
+  beginTurn(first = false) {
+    const p = this.activePlayer;
+    this.actionsLeft = this.maxActions;
+    this.players[p].newFlags = this.players[p].skills.map(() => false);
+    if (first) {
+      const fn = this.names[this.firstPlayer];
+      this.lastDraw = lang === "en" ? "First skips Turn 1 draw" : "先手首回合少抽 1 张";
+      this.lastActionLog = lang === "en" ? `${fn} goes first` : `${fn} 先攻`;
+      this.log(`[R1] ${this.lastActionLog}`); return;
+    }
+    if (this.players[p].skills.length < MAX_SKILLS) {
+      const d = drawSkill();
+      this.players[p].skills.push(d); this.players[p].known.push(false); this.players[p].newFlags.push(true);
+      this.lastDraw = lang === "en" ? `Drew: ${skName(d)}` : `抽牌：${skName(d)}`;
+    } else {
+      this.lastDraw = lang === "en" ? `Hand Full (${MAX_SKILLS})` : `手牌已满 (${MAX_SKILLS})`;
+    }
+  }
+  applySkill(idx) {
+    const p = this.activePlayer, me = this.players[p], opp = this.players[1 - p];
+    if (idx < 0 || idx >= me.skills.length) return;
+    me.newFlags = me.skills.map(() => false);
+    const sk = me.skills.splice(idx, 1)[0]; me.known.splice(idx, 1); me.newFlags.splice(idx, 1);
+    let consume = true, priv = "", pub = "", sfx = "cast";
+    if (sk === "攻击") { opp.hp -= me.mp; }
+    else if (sk === "重击") { opp.hp -= me.mp + 3; me.mp = Math.max(0, me.mp - 2); sfx = "heavy"; }
+    else if (sk === "冲击") { opp.hp -= 5; sfx = "heavy"; }
+    else if (sk === "计划") { me.mp += Math.min(3, MAX_MP - me.mp); sfx = "buff"; }
+    else if (sk === "治疗") { me.hp += Math.min(Math.floor(me.mp/2)+2, MAX_HP - me.hp); sfx = "heal"; }
+    else if (sk === "爆破") {
+      if (canReforge(me.hp, opp.hp)) {
+        const ns = drawSkill("爆破");
+        if (me.skills.length < MAX_SKILLS) { me.skills.push(ns); me.known.push(false); me.newFlags.push(true); }
+        consume = false; sfx = "buff";
+        priv = lang === "en" ? `Reforged: [${skName(ns)}]` : `爆破重铸：【${skName(ns)}】`;
+        pub = lang === "en" ? "reforged [Blast]" : "触发【爆破】重铸";
+      } else {
+        const d = Math.max(1, Math.floor(me.mp/2));
+        opp.hp = Math.max(5, opp.hp - d); me.hp += Math.min(d, MAX_HP - me.hp); sfx = "heal";
+      }
+    } else if (sk === "掠夺") {
+      const st = Math.min(1, opp.mp); opp.mp -= st; me.mp += Math.min(st, MAX_MP - me.mp); sfx = "buff";
+    } else if (sk === "补给") {
+      const g = [];
+      for (let i = 0; i < 2; i++) {
+        if (me.skills.length >= MAX_SKILLS) break;
+        const s = drawSkill("补给"); me.skills.push(s); me.known.push(false); me.newFlags.push(true); g.push(skName(s));
+      }
+      consume = false; sfx = "buff";
+      priv = lang === "en" ? (g.length ? `Drew: ${g.join(", ")}` : "Hand full") : (g.length ? `补给：${g.join("、")}` : "手牌已满");
+    } else if (sk === "侦察") {
+      opp.hp -= 2; consume = false;
+      const unk = opp.known.map((k, i) => k ? -1 : i).filter(i => i >= 0);
+      if (unk.length) {
+        unk.sort(() => Math.random() - 0.5).slice(0, 2).forEach(i => opp.known[i] = true);
+      } else if (me.skills.length < MAX_SKILLS) {
+        const s = drawSkill("侦察"); me.skills.push(s); me.known.push(false); me.newFlags.push(true); sfx = "buff";
+        priv = lang === "en" ? `Scout bonus: [${skName(s)}]` : `侦察摸牌：【${skName(s)}】`;
+        pub = lang === "en" ? "triggered Scout draw" : "侦察触发额外摸牌";
+      }
+    }
+    playSfx(sfx);
+    this.lastActionLog = pub ? `${this.names[p]} ${pub}` : (lang === "en" ? `${this.names[p]} cast [${skName(sk)}]` : `${this.names[p]} 打出【${skName(sk)}】`);
+    this.log(`[R${this.roundNum}] ${this.lastActionLog}`);
+    if (priv) this.lastDraw = priv;
+    if (consume) this.actionsLeft--;
+    if (me.hp <= 0 || opp.hp <= 0) { this.phase = "ended"; }
+    else if (this.actionsLeft <= 0 || !me.skills.length) { this.endTurn(); }
+  }
+  endTurn() {
+    const p = this.activePlayer;
+    this.players[p].newFlags = this.players[p].skills.map(() => false);
+    this.players[p].mp = Math.min(MAX_MP, this.players[p].mp + 1);
+    this.turnsPlayed++;
+    if (this.players[0].hp <= 0 || this.players[1].hp <= 0 || this.turnsPlayed >= MAX_ROUNDS * 2) {
+      this.phase = "ended"; return;
+    }
+    this.activePlayer = 1 - p;
+    playSfx("turn");
+    this.beginTurn(false);
+    if (mode === "2p") passPending = true;
+  }
+  getWinner() {
+    const en = lang === "en";
+    if (this.surrenderBy !== null) {
+      const w = 1 - this.surrenderBy;
+      return [w, en ? `${this.names[this.surrenderBy]} surrendered · ${this.names[w]} Wins!` : `${this.names[this.surrenderBy]} 投降 · ${this.names[w]} 获胜`];
+    }
+    const [h0, h1] = [this.players[0].hp, this.players[1].hp], [m0, m1] = [this.players[0].mp, this.players[1].mp];
+    if (h0 !== h1) { const w = h0 > h1 ? 0 : 1; return [w, en ? `${this.names[w]} Wins!` : `${this.names[w]} 获胜`]; }
+    if (m0 !== m1) { const w = m0 > m1 ? 0 : 1; return [w, en ? `HP Tied · ${this.names[w]} wins by MP` : `血量相同 · ${this.names[w]} 凭更高 MP 获胜`]; }
+    return [null, en ? "Draw" : "平局"];
+  }
+}
+
+function aiChoose(aiSkills, ah, am, ph, pm, actsLeft, rNum, unkCnt) {
+  if (!aiSkills.length || actsLeft <= 0) return null;
+  if (diff === "easy" && Math.random() < 0.45) return Math.floor(Math.random() * aiSkills.length);
+  const sim = (sk, a, b, c, d) => {
+    if (sk === "攻击") c -= b;
+    else if (sk === "重击") { c -= b + 3; b = Math.max(0, b - 2); }
+    else if (sk === "冲击") c -= 5;
+    else if (sk === "计划") b += Math.min(3, MAX_MP - b);
+    else if (sk === "治疗") a += Math.min(Math.floor(b/2)+2, MAX_HP - a);
+    else if (sk === "爆破" && !canReforge(a, c)) { const dm = Math.max(1, Math.floor(b/2)); c = Math.max(5, c - dm); a += Math.min(dm, MAX_HP - a); }
+    else if (sk === "掠夺") { const st = Math.min(1, d); d -= st; b += Math.min(st, MAX_MP - b); }
+    else if (sk === "侦察") c -= 2;
+    return [a, b, c, d];
+  };
+  const evalS = (a, b, c, d, sp) => {
+    if (c <= 0) return 10000 - sp;
+    const hw = a <= 9 ? 3.2 : (a <= 15 ? 2.3 : 1.6);
+    const mw = (rNum >= MAX_ROUNDS - 1 && a === c) ? 3.5 : Math.max(0.3, Math.min(1.8, (MAX_ROUNDS - rNum) * 0.25));
+    return a * hw - c * (c <= 10 ? 2.6 : 2.0) + (b - d * 0.7) * mw - sp * 3.0;
+  };
+  let bestS = evalS(ah, am, ph, pm, 0), bestI = null, lethal = false;
+  function dfs(rem, a, b, c, d, acts, sp, first) {
+    if (sp > 0) { if (c <= 0) lethal = true; const sc = evalS(a, b, c, d, sp); if (sc > bestS) { bestS = sc; bestI = first; } }
+    if (acts === 0 || c <= 0) return;
+    const seen = new Set();
+    for (const i of rem) {
+      const sk = aiSkills[i];
+      if (sk === "补给" || sk === "侦察" || seen.has(sk) || (sk === "爆破" && canReforge(a, c))) continue;
+      seen.add(sk);
+      const [na, nb, nc, nd] = sim(sk, a, b, c, d);
+      dfs(rem.filter(x => x !== i), na, nb, nc, nd, acts - 1, sp + 1, first === null ? i : first);
+    }
+  }
+  dfs(aiSkills.map((_, i) => i), ah, am, ph, pm, actsLeft, 0, null);
+  if (!lethal) {
+    if (aiSkills.includes("侦察") && (ph <= 2 || unkCnt > 0 || aiSkills.length <= 4)) return aiSkills.indexOf("侦察");
+    if (aiSkills.includes("补给") && aiSkills.length <= MAX_SKILLS - 2) return aiSkills.indexOf("补给");
+    if (aiSkills.includes("爆破") && canReforge(ah, ph) && aiSkills.length <= 5) return aiSkills.indexOf("爆破");
+  }
+  return bestI;
+}
+
+function renderMenu() {
+  $("m-title").textContent = tr("title");
+  $("inp-nick").placeholder = tr("nick");
+  $("btn-ai").textContent = tr("ai");
+  $("btn-2p").textContent = tr("p2");
+  $("m-sheet").textContent = tr("sheet");
+  $("btn-sfx").textContent = soundOn ? "SFX ON" : "MUTED";
+  $("btn-sfx").style.color = soundOn ? "var(--hp)" : "var(--sub)";
+  document.querySelectorAll(".diff-btn").forEach(b => {
+    b.textContent = tr(b.dataset.d);
+    b.classList.toggle("active", b.dataset.d === diff);
+  });
+  $("skill-sheet").innerHTML = SKILL_NAMES.map(k => {
+    const m = SKILL_DB[k];
+    return `<div class="skill-ref"><div class="sname" style="color:${m.color}">${m.name[li()]} [${m.tag[li()]}]</div><div class="sdesc">${m.desc[li()].replace(/\n/g," ")}</div></div>`;
+  }).join("");
+}
+
+function renderArena() {
+  if (!game) return;
+  const viewRole = mode === "2p" ? game.activePlayer : 0;
+  const oppRole = 1 - viewRole;
+  const me = game.players[viewRole], opp = game.players[oppRole];
+  const myTurn = game.phase === "combat" && game.activePlayer === viewRole;
+
+  if (mode === "2p" && passPending && game.phase === "combat") {
+    $("pass-text").textContent = lang === "en" ? `Pass to [${game.names[viewRole]}]` : `请交给【${game.names[viewRole]}】`;
+    $("btn-pass-ok").textContent = lang === "en" ? "Tap to view hand" : "点击查看手牌";
+    $("pass-screen").classList.remove("hidden");
+  } else {
+    $("pass-screen").classList.add("hidden");
+  }
+
+  $("lbl-round").textContent = `R${game.roundNum}/${MAX_ROUNDS}`;
+  $("lbl-turn").textContent = game.phase === "ended" ? (lang === "en" ? "Game Over" : "对局结束") : `${game.names[game.activePlayer]}`;
+  $("lbl-acts").textContent = lang === "en" ? `Act ${game.actionsLeft}/${game.maxActions}` : `行动 ${game.actionsLeft}/${game.maxActions}`;
+  $("btn-emote").textContent = tr("emote"); $("btn-log").textContent = tr("log");
+  $("btn-surr").textContent = tr("surrender"); $("btn-menu").textContent = tr("menu");
+  $("btn-end").textContent = tr("end_turn"); $("btn-end").disabled = !myTurn;
+
+  $("opp-name").textContent = game.names[oppRole];
+  $("opp-hp").textContent = `${Math.max(0, opp.hp)}/${MAX_HP} HP`;
+  $("opp-mp").textContent = `${opp.mp}/${MAX_MP} MP`;
+  $("opp-hp-bar").style.width = `${Math.max(0, Math.min(100, opp.hp / MAX_HP * 100))}%`;
+  const oppCards = opp.skills.map((s, i) => opp.known[i] ? `[${skName(s)}]` : "[?]").join(" ");
+  $("opp-intel").textContent = (lang === "en" ? `Opp Hand (${opp.skills.length}): ` : `对手手牌 (${opp.skills.length})：`) + (oppCards || "-");
+
+  $("me-name").textContent = game.names[viewRole];
+  $("me-hp").textContent = `${Math.max(0, me.hp)}/${MAX_HP} HP`;
+  $("me-mp").textContent = `${me.mp}/${MAX_MP} MP`;
+  $("me-hp-bar").style.width = `${Math.max(0, Math.min(100, me.hp / MAX_HP * 100))}%`;
+  $("hint-txt").textContent = myTurn ? tr("hint_act") : tr("hint_wait");
+
+  if (game.phase === "ended") {
+    const [wIdx, wTxt] = game.getWinner();
+    $("stage-log").textContent = wTxt;
+    $("stage-sub").innerHTML = `<button onclick="restartGame()" style="background:var(--hp);color:var(--bg);padding:6px 18px;">${tr("again")}</button>`;
+    playSfx(wIdx === viewRole ? "win" : "loss");
+  } else {
+    $("stage-log").textContent = game.lastEmote || game.lastActionLog || "";
+    $("stage-sub").textContent = game.lastDraw || "";
+  }
+
+  const hasUnk = opp.known.some(k => !k);
+  $("hand-wrap").innerHTML = me.skills.map((sk, idx) => {
+    const m = SKILL_DB[sk];
+    const isNew = me.newFlags[idx], isKnown = me.known[idx];
+    const tagTxt = isNew ? "NEW" : (isKnown ? (lang === "en" ? "SEEN" : "已暴露") : m.tag[li()]);
+    const tagCol = isNew ? "var(--warn)" : (isKnown ? "var(--intel)" : m.color);
+    const prev = getPreview(sk, me.mp, me.hp, opp.hp, hasUnk);
+    return `<div class="card ${myTurn ? "" : "disabled"} ${isNew ? "is-new" : ""}" style="border-color:${isNew ? m.color : ""}" onclick="onPlayCard(${idx})">
+      <div class="c-tag" style="color:${tagCol}">${tagTxt}</div>
+      <div class="c-name">${m.name[li()]}</div>
+      <div class="c-desc">${m.desc[li()]}</div>
+      <div class="c-prev" style="color:${m.color}">${prev}</div>
+    </div>`;
+  }).join("");
+}
+
+function scheduleAI() {
+  clearTimeout(aiTimer);
+  if (mode !== "ai" || !game || game.phase !== "combat" || game.activePlayer !== 1) return;
+  aiTimer = setTimeout(() => {
+    const ai = game.players[1], pl = game.players[0];
+    const unk = pl.known.filter(k => !k).length;
+    const idx = aiChoose(ai.skills, ai.hp, ai.mp, pl.hp, pl.mp, game.actionsLeft, game.roundNum, unk);
+    if (idx === null) game.endTurn(); else game.applySkill(idx);
+    renderArena();
+    scheduleAI();
+  }, 650);
+}
+
+window.onPlayCard = idx => {
+  const viewRole = mode === "2p" ? game.activePlayer : 0;
+  if (!game || game.phase !== "combat" || game.activePlayer !== viewRole) return;
+  game.lastEmote = "";
+  game.applySkill(idx);
+  renderArena();
+  scheduleAI();
+};
+
+function startGame(m) {
+  mode = m; passPending = false;
+  const nick = $("inp-nick").value.trim() || (lang === "en" ? "Player 1" : "玩家 1");
+  const bot = BOT_PERSONAS[Math.floor(Math.random() * BOT_PERSONAS.length)][li()];
+  const p2 = m === "ai" ? `${bot} (AI)` : (lang === "en" ? "Player 2" : "玩家 2");
+  game = new GameState(nick, p2);
+  $("menu").classList.add("hidden");
+  $("arena").classList.remove("hidden");
+  renderArena();
+  scheduleAI();
+}
+window.restartGame = () => startGame(mode);
+
+$("btn-lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; renderMenu(); };
+$("btn-sfx").onclick = () => { soundOn = !soundOn; renderMenu(); };
+document.querySelectorAll(".diff-btn").forEach(b => b.onclick = () => { diff = b.dataset.d; renderMenu(); });
+$("btn-ai").onclick = () => startGame("ai");
+$("btn-2p").onclick = () => startGame("2p");
+$("btn-pass-ok").onclick = () => { passPending = false; renderArena(); };
+$("btn-end").onclick = () => { if (game && game.phase === "combat") { game.endTurn(); renderArena(); scheduleAI(); } };
+$("btn-surr").onclick = () => { if (game && game.phase === "combat") { game.surrenderBy = mode === "2p" ? game.activePlayer : 0; game.players[game.surrenderBy].hp = 0; game.phase = "ended"; renderArena(); } };
+$("btn-menu").onclick = () => { clearTimeout(aiTimer); $("arena").classList.add("hidden"); $("menu").classList.remove("hidden"); renderMenu(); };
+$("modal-close").onclick = () => $("modal").classList.add("hidden");
+$("btn-log").onclick = () => {
+  $("modal-title").textContent = tr("log");
+  $("modal-body").innerHTML = `<div class="log-list">${game.historyLogs.slice().reverse().map(l => `<div>${l}</div>`).join("")}</div>`;
+  $("modal").classList.remove("hidden");
+};
+$("btn-emote").onclick = () => {
+  $("modal-title").textContent = tr("emote");
+  $("modal-body").innerHTML = `<div class="emote-grid">${EMOTES.map(e => `<button onclick="sendEmote('${e[li()]}')">${e[li()]}</button>`).join("")}</div>`;
+  $("modal").classList.remove("hidden");
+};
+window.sendEmote = txt => {
+  const r = mode === "2p" ? game.activePlayer : 0;
+  game.lastEmote = `${game.names[r]}: "${txt}"`;
+  $("modal").classList.add("hidden");
+  renderArena();
+};
+
+renderMenu();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
 </body>
 </html>
