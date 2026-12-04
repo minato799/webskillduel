@@ -23,6 +23,9 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Build Hybrid Offline+Online Shell
         run: |
           mkdir -p www
@@ -94,8 +97,9 @@ jobs:
           npx cap init "随机技能对决" "com.minato.skillduel" --web-dir www
           npx cap add android
 
-      - name: Fix Kotlin Duplicate Classes & Build APK
+      - name: Use Google Maven Mirror & Fix Kotlin
         run: |
+          sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()|g' android/build.gradle
           cat << 'EOF' >> android/app/build.gradle
 
           dependencies {
