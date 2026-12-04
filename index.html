@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Random Skill Duel</title>
+  <link rel="manifest" href="manifest.json" />
+</head>
+<body style="background:#121212;color:#fff;font-family:sans-serif;text-align:center;padding:40px;">
+  <h1>Random Skill Duel</h1>
+  <button onclick="alert('测试触发技能！')" style="padding:12px 24px;font-size:18px;">释放随机技能</button>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>
