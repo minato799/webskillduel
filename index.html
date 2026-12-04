@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>随机技能对决 - Random Skill Duel</title>
   <link rel="manifest" href="manifest.json" />
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
       --bg: #111215; --panel: #181a1f; --elev: #21242b; --card: #24272f;
@@ -19,7 +20,7 @@
     input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--elev); color: var(--text); font-size: 14px; outline: none; }
     .hidden { display: none !important; }
     /* Menu */
-    #menu { max-width: 960px; width: 100%; margin: auto; padding: 16px; display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+    #menu { max-width: 960px; width: 100%; margin: auto; padding: 16px; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
     @media (max-width: 720px) { #menu { grid-template-columns: 1fr; } }
     .panel { background: var(--panel); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
     .row { display: flex; gap: 8px; align-items: center; }
@@ -55,10 +56,11 @@
     .c-prev { font-size: 12px; font-weight: 800; }
     /* Overlays */
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
-    .modal-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; width: 100%; max-width: 420px; max-height: 80vh; display: flex; flex-direction: column; gap: 10px; }
+    .modal-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; width: 100%; max-width: 420px; max-height: 80vh; display: flex; flex-direction: column; gap: 12px; }
     .log-list { overflow-y: auto; max-height: 50vh; font-size: 13px; color: var(--sub); display: flex; flex-direction: column; gap: 6px; }
     .emote-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .pass-screen { position: fixed; inset: 0; background: var(--bg); z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
+    .code-box { background: var(--bg); border: 1px dashed var(--warn); color: var(--warn); font-size: 26px; font-weight: 800; letter-spacing: 4px; padding: 12px; border-radius: 8px; text-align: center; }
   </style>
 </head>
 <body>
@@ -78,6 +80,10 @@
       </div>
       <button id="btn-ai" style="background:#2563eb;">训练模式</button>
       <button id="btn-2p" style="background:#059669;">本地双人</button>
+      <div class="row">
+        <button id="btn-host" style="background:#7c3aed;">创建房间</button>
+        <button id="btn-join" style="background:#374151;border:1px solid var(--border);">加入房间</button>
+      </div>
     </div>
     <div class="panel">
       <div id="m-sheet" style="font-weight:700;color:var(--sub);text-align:center;">技能简表</div>
@@ -143,21 +149,15 @@
         <strong id="modal-title"></strong>
         <button id="modal-close" style="flex:0;padding:4px 10px;">✕</button>
       </div>
-      <div id="modal-body"></div>
+      <div id="modal-body" style="display:flex;flex-direction:column;gap:10px;"></div>
     </div>
   </div>
 
 <script>
 const MAX_ROUNDS = 12, MAX_HP = 25, MAX_MP = 12, START_HP = 20, START_MP = 1, START_SKILLS = 4, MAX_SKILLS = 9;
 const BOT_PERSONAS = [
-  ["利奥", "Leo"],
-  ["伊桑", "Ethan"],
-  ["克洛伊", "Chloe"],
-  ["诺亚", "Noah"],
-  ["卢卡斯", "Lucas"],
-  ["玛雅", "Maya"],
-  ["利亚姆", "Liam"],
-  ["佐伊", "Zoe"]
+  ["利奥", "Leo"], ["伊桑", "Ethan"], ["克洛伊", "Chloe"], ["诺亚", "Noah"],
+  ["卢卡斯", "Lucas"], ["玛雅", "Maya"], ["利亚姆", "Liam"], ["佐伊", "Zoe"]
 ];
 const SKILL_DB = {
   "攻击": { name:["攻击","Attack"], tag:["常规","Normal"], desc:["造成等同当前\nMP 的伤害","Damage equal\nto current MP"], color:"#93c5fd" },
@@ -178,12 +178,14 @@ const EMOTES = [
 ];
 const I18N = {
   title:["随 机 技 能 对 决","RANDOM SKILL DUEL"], nick:["玩家昵称","Nickname"], easy:["轻松","Easy"], normal:["标准","Normal"], hard:["高手","Hard"],
-  ai:["训练模式","Training Mode"], p2:["本地双人","Local 2P"], sheet:["技能简表","Skill Sheet"], menu:["菜单","Menu"], surrender:["投降","Surrender"],
+  ai:["训练模式","Training Mode"], p2:["本地双人","Local 2P"], host:["创建房间","Host Room"], join:["加入房间","Join Room"],
+  sheet:["技能简表","Skill Sheet"], menu:["菜单","Menu"], surrender:["投降","Surrender"],
   log:["战报","Log"], emote:["表情","Emote"], end_turn:["结束回合 (+1 MP)","End Turn (+1 MP)"], hint_act:["点击卡牌出招","Tap a card to cast"],
   hint_wait:["等待对手行动...","Opponent's turn..."], again:["再来一局","Play Again"]
 };
 
 let lang = "zh", diff = "normal", soundOn = true, mode = null, game = null, aiTimer = null, passPending = false;
+let peer = null, conn = null, remoteSnap = null;
 const $ = id => document.getElementById(id);
 const li = () => lang === "en" ? 1 : 0;
 const tr = k => (I18N[k] || [k, k])[li()];
@@ -279,7 +281,7 @@ class GameState {
     if (sk === "攻击") { opp.hp -= me.mp; }
     else if (sk === "重击") { opp.hp -= me.mp + 3; me.mp = Math.max(0, me.mp - 2); sfx = "heavy"; }
     else if (sk === "冲击") { opp.hp -= 5; sfx = "heavy"; }
-    else if (sk === "计划") { me.mp += Math.min(3, MAX_MP - me.mp); sfx = "buff"; }
+    else if (sk === "计划") { me.mp += min(3, MAX_MP - me.mp); sfx = "buff"; }
     else if (sk === "治疗") { me.hp += Math.min(Math.floor(me.mp/2)+2, MAX_HP - me.hp); sfx = "heal"; }
     else if (sk === "爆破") {
       if (canReforge(me.hp, opp.hp)) {
@@ -345,6 +347,25 @@ class GameState {
     if (m0 !== m1) { const w = m0 > m1 ? 0 : 1; return [w, en ? `HP Tied · ${this.names[w]} wins by MP` : `血量相同 · ${this.names[w]} 凭更高 MP 获胜`]; }
     return [null, en ? "Draw" : "平局"];
   }
+  toSnapshot(role) {
+    const mSk = r => {
+      const pd = this.players[r];
+      return role === r ? [...pd.skills] : pd.skills.map((s, i) => pd.known[i] ? s : "???");
+    };
+    const mNew = r => role === r ? [...this.players[r].newFlags] : this.players[r].skills.map(() => false);
+    const [wIdx, wTxt] = this.phase === "ended" ? this.getWinner() : [null, ""];
+    return {
+      phase: this.phase, roundNum: this.roundNum, activePlayer: this.activePlayer,
+      actionsLeft: this.actionsLeft, maxActions: this.maxActions,
+      hp: [this.players[0].hp, this.players[1].hp], mp: [this.players[0].mp, this.players[1].mp],
+      names: [...this.names], skills: [mSk(0), mSk(1)],
+      known: [[...this.players[0].known], [...this.players[1].known]],
+      newFlags: [mNew(0), mNew(1)], winnerIdx: wIdx, winnerText: wTxt,
+      lastDraw: role === this.activePlayer ? this.lastDraw : "",
+      lastActionLog: this.lastActionLog, lastEmote: this.lastEmote,
+      historyLogs: [...this.historyLogs], viewerRole: role
+    };
+  }
 }
 
 function aiChoose(aiSkills, ah, am, ph, pm, actsLeft, rNum, unkCnt) {
@@ -389,11 +410,49 @@ function aiChoose(aiSkills, ah, am, ph, pm, actsLeft, rNum, unkCnt) {
   return bestI;
 }
 
+function cleanupNet() {
+  if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+  remoteSnap = null;
+}
+
+function syncHost() {
+  if (mode === "host" && game) {
+    if (conn && conn.open) conn.send({ type: "state", snap: game.toSnapshot(1) });
+    renderArena();
+  }
+}
+
+function handleAction(type, idx = null, emote = null, fromRole = 0) {
+  if (mode === "join") {
+    if (conn && conn.open) conn.send({ type, idx, emote });
+    return;
+  }
+  if (!game) return;
+  if (type === "emote") {
+    game.lastEmote = `${game.names[fromRole]}: "${emote}"`;
+  } else if (game.phase === "combat") {
+    if (type === "surrender") {
+      game.surrenderBy = fromRole; game.players[fromRole].hp = 0; game.phase = "ended";
+    } else if (game.activePlayer === fromRole) {
+      game.lastEmote = "";
+      if (type === "play" && idx !== null) game.applySkill(idx);
+      else if (type === "end") game.endTurn();
+    }
+  }
+  if (mode === "host") syncHost();
+  else { renderArena(); scheduleAI(); }
+}
+
 function renderMenu() {
+  cleanupNet();
+  mode = null;
   $("m-title").textContent = tr("title");
   $("inp-nick").placeholder = tr("nick");
   $("btn-ai").textContent = tr("ai");
   $("btn-2p").textContent = tr("p2");
+  $("btn-host").textContent = tr("host");
+  $("btn-join").textContent = tr("join");
   $("m-sheet").textContent = tr("sheet");
   $("btn-sfx").textContent = soundOn ? "SFX ON" : "MUTED";
   $("btn-sfx").style.color = soundOn ? "var(--hp)" : "var(--sub)";
@@ -408,57 +467,57 @@ function renderMenu() {
 }
 
 function renderArena() {
-  if (!game) return;
-  const viewRole = mode === "2p" ? game.activePlayer : 0;
-  const oppRole = 1 - viewRole;
-  const me = game.players[viewRole], opp = game.players[oppRole];
-  const myTurn = game.phase === "combat" && game.activePlayer === viewRole;
+  const snap = mode === "join" ? remoteSnap : (game ? game.toSnapshot(mode === "2p" ? game.activePlayer : 0) : null);
+  if (!snap) return;
+  const viewRole = snap.viewerRole, oppRole = 1 - viewRole;
+  const myTurn = snap.phase === "combat" && snap.activePlayer === viewRole;
 
-  if (mode === "2p" && passPending && game.phase === "combat") {
-    $("pass-text").textContent = lang === "en" ? `Pass to [${game.names[viewRole]}]` : `请交给【${game.names[viewRole]}】`;
+  if (mode === "2p" && passPending && snap.phase === "combat") {
+    $("pass-text").textContent = lang === "en" ? `Pass to [${snap.names[viewRole]}]` : `请交给【${snap.names[viewRole]}】`;
     $("btn-pass-ok").textContent = lang === "en" ? "Tap to view hand" : "点击查看手牌";
     $("pass-screen").classList.remove("hidden");
   } else {
     $("pass-screen").classList.add("hidden");
   }
 
-  $("lbl-round").textContent = `R${game.roundNum}/${MAX_ROUNDS}`;
-  $("lbl-turn").textContent = game.phase === "ended" ? (lang === "en" ? "Game Over" : "对局结束") : `${game.names[game.activePlayer]}`;
-  $("lbl-acts").textContent = lang === "en" ? `Act ${game.actionsLeft}/${game.maxActions}` : `行动 ${game.actionsLeft}/${game.maxActions}`;
+  $("lbl-round").textContent = `R${snap.roundNum}/${MAX_ROUNDS}`;
+  $("lbl-turn").textContent = snap.phase === "ended" ? (lang === "en" ? "Game Over" : "对局结束") : snap.names[snap.activePlayer];
+  $("lbl-acts").textContent = lang === "en" ? `Act ${snap.actionsLeft}/${snap.maxActions}` : `行动 ${snap.actionsLeft}/${snap.maxActions}`;
   $("btn-emote").textContent = tr("emote"); $("btn-log").textContent = tr("log");
   $("btn-surr").textContent = tr("surrender"); $("btn-menu").textContent = tr("menu");
   $("btn-end").textContent = tr("end_turn"); $("btn-end").disabled = !myTurn;
 
-  $("opp-name").textContent = game.names[oppRole];
-  $("opp-hp").textContent = `${Math.max(0, opp.hp)}/${MAX_HP} HP`;
-  $("opp-mp").textContent = `${opp.mp}/${MAX_MP} MP`;
-  $("opp-hp-bar").style.width = `${Math.max(0, Math.min(100, opp.hp / MAX_HP * 100))}%`;
-  const oppCards = opp.skills.map((s, i) => opp.known[i] ? `[${skName(s)}]` : "[?]").join(" ");
-  $("opp-intel").textContent = (lang === "en" ? `Opp Hand (${opp.skills.length}): ` : `对手手牌 (${opp.skills.length})：`) + (oppCards || "-");
+  $("opp-name").textContent = snap.names[oppRole];
+  $("opp-hp").textContent = `${Math.max(0, snap.hp[oppRole])}/${MAX_HP} HP`;
+  $("opp-mp").textContent = `${snap.mp[oppRole]}/${MAX_MP} MP`;
+  $("opp-hp-bar").style.width = `${Math.max(0, Math.min(100, snap.hp[oppRole] / MAX_HP * 100))}%`;
+  const oppCards = snap.skills[oppRole].map(s => s === "???" ? "[?]" : `[${skName(s)}]`).join(" ");
+  $("opp-intel").textContent = (lang === "en" ? `Opp Hand (${snap.skills[oppRole].length}): ` : `对手手牌 (${snap.skills[oppRole].length})：`) + (oppCards || "-");
 
-  $("me-name").textContent = game.names[viewRole];
-  $("me-hp").textContent = `${Math.max(0, me.hp)}/${MAX_HP} HP`;
-  $("me-mp").textContent = `${me.mp}/${MAX_MP} MP`;
-  $("me-hp-bar").style.width = `${Math.max(0, Math.min(100, me.hp / MAX_HP * 100))}%`;
+  $("me-name").textContent = snap.names[viewRole];
+  $("me-hp").textContent = `${Math.max(0, snap.hp[viewRole])}/${MAX_HP} HP`;
+  $("me-mp").textContent = `${snap.mp[viewRole]}/${MAX_MP} MP`;
+  $("me-hp-bar").style.width = `${Math.max(0, Math.min(100, snap.hp[viewRole] / MAX_HP * 100))}%`;
   $("hint-txt").textContent = myTurn ? tr("hint_act") : tr("hint_wait");
 
-  if (game.phase === "ended") {
-    const [wIdx, wTxt] = game.getWinner();
-    $("stage-log").textContent = wTxt;
-    $("stage-sub").innerHTML = `<button onclick="restartGame()" style="background:var(--hp);color:var(--bg);padding:6px 18px;">${tr("again")}</button>`;
-    playSfx(wIdx === viewRole ? "win" : "loss");
+  if (snap.phase === "ended") {
+    $("stage-log").textContent = snap.winnerText;
+    $("stage-sub").innerHTML = mode === "join"
+      ? (lang === "en" ? "Waiting for host..." : "等待房主重开...")
+      : `<button onclick="restartGame()" style="background:var(--hp);color:var(--bg);padding:6px 18px;">${tr("again")}</button>`;
+    playSfx(snap.winnerIdx === viewRole ? "win" : "loss");
   } else {
-    $("stage-log").textContent = game.lastEmote || game.lastActionLog || "";
-    $("stage-sub").textContent = game.lastDraw || "";
+    $("stage-log").textContent = snap.lastEmote || snap.lastActionLog || "";
+    $("stage-sub").textContent = snap.lastDraw || "";
   }
 
-  const hasUnk = opp.known.some(k => !k);
-  $("hand-wrap").innerHTML = me.skills.map((sk, idx) => {
+  const hasUnk = snap.known[oppRole].some(k => !k);
+  $("hand-wrap").innerHTML = snap.skills[viewRole].map((sk, idx) => {
     const m = SKILL_DB[sk];
-    const isNew = me.newFlags[idx], isKnown = me.known[idx];
+    const isNew = snap.newFlags[viewRole][idx], isKnown = snap.known[viewRole][idx];
     const tagTxt = isNew ? "NEW" : (isKnown ? (lang === "en" ? "SEEN" : "已暴露") : m.tag[li()]);
     const tagCol = isNew ? "var(--warn)" : (isKnown ? "var(--intel)" : m.color);
-    const prev = getPreview(sk, me.mp, me.hp, opp.hp, hasUnk);
+    const prev = getPreview(sk, snap.mp[viewRole], snap.hp[viewRole], snap.hp[oppRole], hasUnk);
     return `<div class="card ${myTurn ? "" : "disabled"} ${isNew ? "is-new" : ""}" style="border-color:${isNew ? m.color : ""}" onclick="onPlayCard(${idx})">
       <div class="c-tag" style="color:${tagCol}">${tagTxt}</div>
       <div class="c-name">${m.name[li()]}</div>
@@ -482,15 +541,11 @@ function scheduleAI() {
 }
 
 window.onPlayCard = idx => {
-  const viewRole = mode === "2p" ? game.activePlayer : 0;
-  if (!game || game.phase !== "combat" || game.activePlayer !== viewRole) return;
-  game.lastEmote = "";
-  game.applySkill(idx);
-  renderArena();
-  scheduleAI();
+  const viewRole = mode === "join" ? 1 : (mode === "2p" ? game.activePlayer : 0);
+  handleAction("play", idx, null, viewRole);
 };
 
-function startGame(m) {
+function startLocalGame(m) {
   mode = m; passPending = false;
   const nick = $("inp-nick").value.trim() || (lang === "en" ? "Player 1" : "玩家 1");
   const bot = BOT_PERSONAS[Math.floor(Math.random() * BOT_PERSONAS.length)][li()];
@@ -501,36 +556,147 @@ function startGame(m) {
   renderArena();
   scheduleAI();
 }
-window.restartGame = () => startGame(mode);
+
+window.restartGame = () => {
+  if (mode === "host" && game) { game.reset(); syncHost(); }
+  else startLocalGame(mode);
+};
+
+// ==================== PeerJS 房间码联机 ====================
+function openHostModal() {
+  cleanupNet();
+  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const roomId = `rsd-duel-${code}`;
+  $("modal-title").textContent = tr("host");
+  $("modal-body").innerHTML = `
+    <div style="font-size:13px;color:var(--sub);text-align:center;">${lang === "en" ? "Share Room Code or Link" : "将房间码或邀请链接发给好友"}</div>
+    <div class="code-box">${code}</div>
+    <button id="btn-copy-link" style="background:var(--mp);color:var(--bg);">${lang === "en" ? "Copy Invite Link" : "复制一键邀请链接"}</button>
+    <div id="host-status" style="font-size:12px;color:var(--warn);text-align:center;">${lang === "en" ? "Connecting to lobby..." : "正在生成房间..."}</div>
+  `;
+  $("modal").classList.remove("hidden");
+
+  $("btn-copy-link").onclick = () => {
+    const url = `${location.origin}${location.pathname}?room=${code}`;
+    navigator.clipboard?.writeText(url);
+    $("btn-copy-link").textContent = lang === "en" ? "Copied!" : "已复制链接！";
+  };
+
+  peer = new Peer(roomId);
+  peer.on("open", () => {
+    $("host-status").textContent = lang === "en" ? "Waiting for opponent to join..." : "房间已就绪，等待好友加入...";
+  });
+  peer.on("connection", c => {
+    conn = c;
+    conn.on("data", msg => {
+      if (msg.type === "hello") {
+        mode = "host";
+        const p1 = $("inp-nick").value.trim() || (lang === "en" ? "Host" : "房主");
+        const p2 = msg.nick || (lang === "en" ? "Guest" : "访客");
+        game = new GameState(p1, p2);
+        $("modal").classList.add("hidden");
+        $("menu").classList.add("hidden");
+        $("arena").classList.remove("hidden");
+        syncHost();
+      } else {
+        handleAction(msg.type, msg.idx, msg.emote, 1);
+      }
+    });
+    conn.on("close", () => { alert(lang === "en" ? "Opponent disconnected" : "对手已断开连接"); backToMenu(); });
+  });
+  peer.on("error", err => {
+    $("host-status").textContent = `Error: ${err.type}`;
+  });
+}
+
+function openJoinModal(presetCode = "") {
+  cleanupNet();
+  $("modal-title").textContent = tr("join");
+  $("modal-body").innerHTML = `
+    <input id="inp-room-code" maxlength="6" placeholder="${lang === "en" ? "4-digit Room Code" : "输入 4 位房间码"}" value="${presetCode}" style="text-align:center;font-size:20px;letter-spacing:4px;" />
+    <button id="btn-do-join" style="background:var(--hp);color:var(--bg);">${lang === "en" ? "Connect" : "加入对战"}</button>
+    <div id="join-status" style="font-size:12px;color:var(--warn);text-align:center;"></div>
+  `;
+  $("modal").classList.remove("hidden");
+
+  const connectNow = () => {
+    const code = $("inp-room-code").value.trim();
+    if (!code) return;
+    $("join-status").textContent = lang === "en" ? "Connecting..." : "正在连接房间...";
+    peer = new Peer();
+    peer.on("open", () => {
+      conn = peer.connect(`rsd-duel-${code}`);
+      conn.on("open", () => {
+        mode = "join";
+        const nick = $("inp-nick").value.trim() || (lang === "en" ? "Guest" : "访客");
+        conn.send({ type: "hello", nick });
+        $("modal").classList.add("hidden");
+        $("menu").classList.add("hidden");
+        $("arena").classList.remove("hidden");
+      });
+      conn.on("data", msg => {
+        if (msg.type === "state") {
+          remoteSnap = msg.snap;
+          renderArena();
+        }
+      });
+      conn.on("close", () => { alert(lang === "en" ? "Host disconnected" : "房主已断开连接"); backToMenu(); });
+    });
+    peer.on("error", err => {
+      $("join-status").textContent = (lang === "en" ? "Failed: " : "连接失败：") + err.type;
+    });
+  };
+  $("btn-do-join").onclick = connectNow;
+  if (presetCode) connectNow();
+}
+
+function backToMenu() {
+  clearTimeout(aiTimer);
+  $("arena").classList.add("hidden");
+  $("menu").classList.remove("hidden");
+  renderMenu();
+}
 
 $("btn-lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; renderMenu(); };
 $("btn-sfx").onclick = () => { soundOn = !soundOn; renderMenu(); };
 document.querySelectorAll(".diff-btn").forEach(b => b.onclick = () => { diff = b.dataset.d; renderMenu(); });
-$("btn-ai").onclick = () => startGame("ai");
-$("btn-2p").onclick = () => startGame("2p");
+$("btn-ai").onclick = () => startLocalGame("ai");
+$("btn-2p").onclick = () => startLocalGame("2p");
+$("btn-host").onclick = openHostModal;
+$("btn-join").onclick = () => openJoinModal();
 $("btn-pass-ok").onclick = () => { passPending = false; renderArena(); };
-$("btn-end").onclick = () => { if (game && game.phase === "combat") { game.endTurn(); renderArena(); scheduleAI(); } };
-$("btn-surr").onclick = () => { if (game && game.phase === "combat") { game.surrenderBy = mode === "2p" ? game.activePlayer : 0; game.players[game.surrenderBy].hp = 0; game.phase = "ended"; renderArena(); } };
-$("btn-menu").onclick = () => { clearTimeout(aiTimer); $("arena").classList.add("hidden"); $("menu").classList.remove("hidden"); renderMenu(); };
-$("modal-close").onclick = () => $("modal").classList.add("hidden");
+$("btn-end").onclick = () => {
+  const r = mode === "join" ? 1 : (mode === "2p" ? game.activePlayer : 0);
+  handleAction("end", null, null, r);
+};
+$("btn-surr").onclick = () => {
+  const r = mode === "join" ? 1 : (mode === "2p" ? game.activePlayer : 0);
+  handleAction("surrender", null, null, r);
+};
+$("btn-menu").onclick = backToMenu;
+$("modal-close").onclick = () => { $("modal").classList.add("hidden"); if (!mode) cleanupNet(); };
 $("btn-log").onclick = () => {
+  const snap = mode === "join" ? remoteSnap : (game ? game.toSnapshot(0) : null);
+  if (!snap) return;
   $("modal-title").textContent = tr("log");
-  $("modal-body").innerHTML = `<div class="log-list">${game.historyLogs.slice().reverse().map(l => `<div>${l}</div>`).join("")}</div>`;
+  $("modal-body").innerHTML = `<div class="log-list">${snap.historyLogs.slice().reverse().map(l => `<div>${l}</div>`).join("")}</div>`;
   $("modal").classList.remove("hidden");
 };
 $("btn-emote").onclick = () => {
+  const r = mode === "join" ? 1 : (mode === "2p" ? game.activePlayer : 0);
   $("modal-title").textContent = tr("emote");
-  $("modal-body").innerHTML = `<div class="emote-grid">${EMOTES.map(e => `<button onclick="sendEmote('${e[li()]}')">${e[li()]}</button>`).join("")}</div>`;
+  $("modal-body").innerHTML = `<div class="emote-grid">${EMOTES.map(e => `<button onclick="sendEmote('${e[li()]}', ${r})">${e[li()]}</button>`).join("")}</div>`;
   $("modal").classList.remove("hidden");
 };
-window.sendEmote = txt => {
-  const r = mode === "2p" ? game.activePlayer : 0;
-  game.lastEmote = `${game.names[r]}: "${txt}"`;
+window.sendEmote = (txt, r) => {
   $("modal").classList.add("hidden");
-  renderArena();
+  handleAction("emote", null, txt, r);
 };
 
 renderMenu();
+// 自动识别邀请链接里的 ?room=XXXX
+const urlRoom = new URLSearchParams(location.search).get("room");
+if (urlRoom) openJoinModal(urlRoom);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
