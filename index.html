@@ -1,703 +1,746 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>随机技能对决 - Random Skill Duel</title>
-  <link rel="manifest" href="manifest.json" />
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <style>
-    :root {
-      --bg: #111215; --panel: #181a1f; --elev: #21242b; --card: #24272f;
-      --border: #4b5563; --text: #f3f4f6; --sub: #9ca3af;
-      --hp: #34d399; --mp: #60a5fa; --warn: #fbbf24; --danger: #f87171; --intel: #a78bfa;
-    }
-    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
-    button { border: none; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; background: var(--elev); color: var(--text); font-size: 14px; transition: transform .08s, opacity .15s; }
-    button:active { transform: scale(0.96); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--elev); color: var(--text); font-size: 14px; outline: none; }
-    .hidden { display: none !important; }
-    /* Menu */
-    #menu { max-width: 960px; width: 100%; margin: auto; padding: 16px; display: grid; grid-template-columns: 310px 1fr; gap: 16px; }
-    @media (max-width: 720px) { #menu { grid-template-columns: 1fr; } }
-    .panel { background: var(--panel); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .row { display: flex; gap: 8px; align-items: center; }
-    .row > * { flex: 1; }
-    .title { font-size: 22px; font-weight: 800; text-align: center; margin: 4px 0 8px; letter-spacing: 2px; }
-    .diff-btn.active { background: var(--warn); color: var(--bg); }
-    .skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-    .skill-ref { background: var(--elev); border-radius: 8px; padding: 10px; text-align: center; }
-    .skill-ref .sname { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
-    .skill-ref .sdesc { font-size: 12px; color: var(--sub); line-height: 1.35; }
-    /* Arena */
-    #arena { max-width: 960px; width: 100%; margin: 0 auto; padding: 10px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
-    .top-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; background: var(--panel); padding: 10px 12px; border-radius: 10px; }
-    .top-info { display: flex; gap: 12px; font-weight: 700; font-size: 13px; flex-wrap: wrap; }
-    .top-btns { display: flex; gap: 6px; }
-    .top-btns button { padding: 6px 10px; font-size: 12px; }
-    .status-box { background: var(--panel); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-    .stat-row { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px; }
-    .bar-wrap { height: 10px; background: #262932; border-radius: 6px; overflow: hidden; }
-    .bar-fill { height: 100%; transition: width .25s ease; }
-    .intel-line { font-size: 12px; color: var(--intel); font-weight: 600; word-break: break-all; }
-    .stage { background: var(--elev); border-radius: 10px; padding: 12px; text-align: center; min-height: 76px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-    .stage-main { font-size: 15px; font-weight: 800; }
-    .stage-sub { font-size: 12px; color: var(--warn); }
-    .hand-wrap { display: flex; gap: 10px; overflow-x: auto; padding: 14px 4px 8px; min-height: 175px; align-items: flex-end; }
-    .card { flex: 0 0 112px; height: 154px; background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; text-align: center; cursor: pointer; transition: transform .15s, border-color .15s; }
-    .card:hover:not(.disabled) { transform: translateY(-10px); }
-    .card.disabled { opacity: 0.45; cursor: not-allowed; }
-    .card.is-new { border-width: 2px; }
-    .c-tag { font-size: 10px; font-weight: 800; }
-    .c-name { font-size: 16px; font-weight: 800; }
-    .c-desc { font-size: 11px; color: var(--sub); line-height: 1.25; white-space: pre-line; }
-    .c-prev { font-size: 12px; font-weight: 800; }
-    /* Overlays */
-    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
-    .modal-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; width: 100%; max-width: 420px; max-height: 80vh; display: flex; flex-direction: column; gap: 12px; }
-    .log-list { overflow-y: auto; max-height: 50vh; font-size: 13px; color: var(--sub); display: flex; flex-direction: column; gap: 6px; }
-    .emote-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .pass-screen { position: fixed; inset: 0; background: var(--bg); z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; }
-    .code-box { background: var(--bg); border: 1px dashed var(--warn); color: var(--warn); font-size: 26px; font-weight: 800; letter-spacing: 4px; padding: 12px; border-radius: 8px; text-align: center; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>随机技能对决 · 战争前线</title>
+<style>
+  :root {
+    --bg-main: #111215; --bg-panel: #181a1f; --bg-elev: #21242b;
+    --bg-card: #24272f; --border: #2d3139; --border-hi: #4b5563;
+    --text: #f3f4f6; --sub: #9ca3af; --dim: #6b7280;
+    --hp: #34d399; --mp: #60a5fa; --warn: #fbbf24; --danger: #f87171; --intel: #a78bfa;
+  }
+  * { box-sizing: border-box; user-select: none; margin: 0; padding: 0; font-family: "Microsoft YaHei UI", system-ui, sans-serif; }
+  body { background: var(--bg-main); color: var(--text); min-height: 100vh; display: flex; justify-content: center; align-items: center; overflow-x: hidden; }
+  .hidden { display: none !important; }
+
+  /* 主菜单容器 */
+  #menu-view { width: 1060px; max-width: 95vw; display: flex; flex-direction: column; gap: 14px; padding: 16px 0; }
+  .menu-header { display: flex; justify-content: space-between; align-items: center; }
+  .menu-title { font-size: 24px; font-weight: bold; letter-spacing: 3px; }
+  .menu-stats { font-size: 13px; font-weight: bold; color: var(--hp); }
+  .menu-body { display: flex; gap: 18px; align-items: stretch; }
+  .menu-left { width: 290px; flex-shrink: 0; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .menu-right { flex: 1; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .sec-lbl { font-size: 12px; font-weight: bold; color: var(--sub); }
+  .input-box { width: 100%; background: var(--bg-elev); border: 1px solid var(--border-hi); color: var(--text); padding: 8px 10px; border-radius: 5px; font-size: 14px; font-weight: bold; text-align: center; }
+  .diff-row { display: flex; gap: 6px; }
+  .diff-btn { flex: 1; padding: 6px 0; background: var(--bg-elev); color: var(--sub); border: 1px solid var(--border-hi); border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .diff-btn.active { background: var(--warn); color: var(--bg-main); border-color: var(--warn); }
+  .mode-btn { width: 100%; padding: 11px; background: var(--bg-elev); color: var(--text); border: 1px solid var(--border-hi); border-radius: 5px; font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.12s; }
+  .mode-btn:hover { background: var(--bg-card); border-color: var(--hp); }
+
+  .codex-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; flex: 1; }
+  .codex-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .codex-top { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; }
+  .codex-desc { font-size: 12px; color: var(--sub); line-height: 1.45; }
+
+  /* 战场视图 */
+  #arena-view { width: 1120px; max-width: 96vw; display: flex; flex-direction: column; gap: 8px; padding: 10px 0; }
+  .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; }
+  .zone-box { background: var(--bg-elev); border-radius: 4px; height: 88px; display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 6px; position: relative; transition: outline 0.12s; }
+  .zone-box.front { background: #1a1c22; }
+  .zone-box.drag-over { outline: 2px dashed var(--mp); }
+  .hp-bar-bg { height: 6px; background: var(--bg-main); border-radius: 3px; overflow: hidden; margin-top: 5px; }
+  .hp-bar-fill { height: 100%; background: var(--hp); transition: width 0.25s, background 0.25s; }
+
+  .unit-card {
+    width: 104px; height: 76px; background: var(--bg-card); border: 1px solid var(--border-hi);
+    border-radius: 5px; padding: 4px 6px; display: flex; flex-direction: column; justify-content: space-between;
+    cursor: grab; position: relative; transition: transform 0.1s, border-color 0.15s;
+  }
+  .unit-card.ready { border: 2px solid var(--hp); background: #1f2924; }
+  .unit-card.enemy { border-color: var(--danger); background: #291d20; cursor: default; }
+  .unit-card.hq-mine { border: 2px solid var(--warn); background: #2a2416; cursor: default; }
+  .unit-card.hq-enemy { border: 2px solid var(--danger); background: #2d191c; cursor: default; }
+  .unit-card.drop-valid { outline: 2px solid var(--warn); transform: scale(1.04); }
+  .unit-card.drop-attack { outline: 2px solid var(--danger); transform: scale(1.04); }
+  .u-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: bold; }
+  .u-mid { text-align: center; font-size: 16px; font-weight: bold; }
+  .u-bot { text-align: center; font-size: 10px; color: var(--warn); font-weight: bold; height: 13px; }
+
+  .bottom-bar { display: flex; justify-content: center; align-items: center; gap: 10px; height: 104px; }
+  .mp-box { width: 74px; height: 86px; background: var(--bg-main); border: 1px solid var(--mp); border-radius: 5px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .trait-col { display: flex; flex-direction: column; gap: 4px; }
+  .btn { background: var(--bg-elev); color: var(--text); border: 1px solid var(--border-hi); border-radius: 4px; padding: 4px 10px; font-size: 12px; font-weight: bold; cursor: pointer; }
+  .btn:hover:not(:disabled) { filter: brightness(1.18); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.active-scout { background: var(--warn); color: var(--bg-main); border-color: var(--warn); }
+  .btn.active-supply { background: var(--hp); color: var(--bg-main); border-color: var(--hp); }
+  .btn.active-guard { background: var(--intel); color: var(--bg-main); border-color: var(--intel); }
+
+  .hand-cards { display: flex; gap: 6px; }
+  .hand-card {
+    width: 82px; height: 86px; background: var(--bg-elev); border: 1px solid var(--border-hi);
+    border-radius: 5px; padding: 5px 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    cursor: grab;
+  }
+  .hand-card.disabled { opacity: 0.35; cursor: not-allowed; background: #16181d; }
+  .hand-card.order-active { border: 2px solid var(--warn); }
+
+  .overlay-bar { height: 104px; display: flex; justify-content: center; align-items: center; gap: 14px; }
+
+  #arrow-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 999; }
+  #drag-tooltip {
+    position: fixed; pointer-events: none; z-index: 1000; background: rgba(17,18,21,0.92);
+    border: 1px solid var(--warn); color: var(--text); padding: 4px 10px; border-radius: 4px;
+    font-size: 12px; font-weight: bold; display: none; transform: translate(14px, -24px);
+  }
+
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; justify-content: center; align-items: center; z-index: 1001; }
+  .modal { background: var(--bg-panel); border: 1px solid var(--border-hi); border-radius: 8px; padding: 18px 22px; width: 380px; max-width: 92vw; }
+  .modal h3 { margin-bottom: 12px; font-size: 15px; }
+  .field-grp { background: var(--bg-elev); padding: 10px; border-radius: 5px; margin-bottom: 10px; }
+  .field-grp label { display: block; font-size: 12px; margin-bottom: 5px; font-weight: bold; }
+  .field-grp input, .field-grp textarea { width: 100%; background: var(--bg-main); border: 1px solid var(--border-hi); color: var(--text); padding: 6px 8px; font-size: 13px; font-weight: bold; border-radius: 4px; }
+</style>
 </head>
 <body>
-  <!-- 主菜单 -->
-  <div id="menu">
-    <div class="panel">
-      <div class="row">
-        <button id="btn-lang" style="color:var(--mp)">中文 / EN</button>
-        <button id="btn-sfx" style="color:var(--hp)">SFX ON</button>
+
+<!-- ==================== 主菜单页面 ==================== -->
+<div id="menu-view">
+  <div class="menu-header">
+    <div class="menu-title">随 机 技 能 对 决 · 战 争 前 线</div>
+    <div class="menu-stats" id="menu-stats">训练 0胜0负 | 联机 0胜0负</div>
+  </div>
+
+  <div class="menu-body">
+    <div class="menu-left">
+      <div class="sec-lbl">指挥官昵称</div>
+      <input type="text" id="in-nick" class="input-box" maxlength="16" placeholder="输入昵称" onchange="saveNick()">
+
+      <div class="sec-lbl">AI 强度</div>
+      <div class="diff-row">
+        <button class="diff-btn" data-d="easy" onclick="setDiff('easy')">轻松</button>
+        <button class="diff-btn active" data-d="normal" onclick="setDiff('normal')">标准</button>
+        <button class="diff-btn" data-d="hard" onclick="setDiff('hard')">高手</button>
       </div>
-      <div class="title" id="m-title">随 机 技 能 对 决</div>
-      <input id="inp-nick" maxlength="16" placeholder="玩家昵称" />
-      <div class="row" id="diff-row">
-        <button class="diff-btn" data-d="easy">轻松</button>
-        <button class="diff-btn active" data-d="normal">标准</button>
-        <button class="diff-btn" data-d="hard">高手</button>
-      </div>
-      <button id="btn-ai" style="background:#2563eb;">训练模式</button>
-      <button id="btn-2p" style="background:#059669;">本地双人</button>
-      <div class="row">
-        <button id="btn-host" style="background:#7c3aed;">创建房间</button>
-        <button id="btn-join" style="background:#374151;border:1px solid var(--border);">加入房间</button>
-      </div>
+
+      <div class="sec-lbl" style="margin-top:4px;">作战模式</div>
+      <button class="mode-btn" onclick="startGame('ai')">训练模式 (VS AI)</button>
+      <button class="mode-btn" onclick="startGame('local')">本地双人同屏</button>
+      <button class="mode-btn" onclick="openP2PHost()">创建联机房间 (P2P)</button>
+      <button class="mode-btn" onclick="openP2PJoin()">加入联机房间 (P2P)</button>
     </div>
-    <div class="panel">
-      <div id="m-sheet" style="font-weight:700;color:var(--sub);text-align:center;">技能简表</div>
-      <div class="skill-grid" id="skill-sheet"></div>
+
+    <div class="menu-right">
+      <div class="sec-lbl" style="font-size:14px;">兵种图鉴</div>
+      <div class="codex-grid" id="codex-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 战场页面 ==================== -->
+<div id="arena-view" class="hidden">
+  <div class="panel row-between">
+    <div>
+      <span id="lbl-round" style="font-weight:bold;">第 1 回合</span>
+      <span id="lbl-turn" style="color:var(--mp);font-weight:bold;margin-left:14px;">我方先攻</span>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" onclick="openHistory()">📜 战报</button>
+      <button class="btn" id="btn-surrender" style="color:var(--danger)" onclick="surrenderGame()">投降</button>
+      <button class="btn" onclick="backToMenu()">返回菜单</button>
     </div>
   </div>
 
-  <!-- 战场 -->
-  <div id="arena" class="hidden">
-    <div class="top-bar">
-      <div class="top-info">
-        <span id="lbl-round">R1/12</span>
-        <span id="lbl-turn"></span>
-        <span id="lbl-acts" style="color:var(--hp)"></span>
-      </div>
-      <div class="top-btns">
-        <button id="btn-emote" style="color:var(--warn)">表情</button>
-        <button id="btn-log" style="color:var(--mp)">战报</button>
-        <button id="btn-surr" style="color:var(--danger)">投降</button>
-        <button id="btn-menu" style="color:var(--sub)">菜单</button>
-      </div>
+  <div class="panel" id="opp-box">
+    <div class="row-between">
+      <span id="lbl-opp-name" style="color:var(--danger);font-weight:bold;font-size:13px;">敌方</span>
+      <span id="lbl-opp-stats" style="font-size:12px;font-weight:bold;"></span>
     </div>
-
-    <div class="status-box">
-      <div class="stat-row">
-        <span id="opp-name">对手</span>
-        <span><span id="opp-hp" style="color:var(--hp)">20/25 HP</span> · <span id="opp-mp" style="color:var(--mp)">1/12 MP</span></span>
-      </div>
-      <div class="bar-wrap"><div id="opp-hp-bar" class="bar-fill" style="background:var(--hp);width:80%"></div></div>
-      <div class="intel-line" id="opp-intel"></div>
-    </div>
-
-    <div class="stage">
-      <div class="stage-main" id="stage-log">准备开始</div>
-      <div class="stage-sub" id="stage-sub"></div>
-    </div>
-
-    <div class="status-box">
-      <div class="stat-row">
-        <span id="me-name">我方</span>
-        <span><span id="me-hp" style="color:var(--hp)">20/25 HP</span> · <span id="me-mp" style="color:var(--mp)">1/12 MP</span></span>
-      </div>
-      <div class="bar-wrap"><div id="me-hp-bar" class="bar-fill" style="background:var(--hp);width:80%"></div></div>
-      <div class="row" style="margin-top:4px;">
-        <span id="hint-txt" style="font-size:12px;color:var(--sub);flex:2;">点击手牌出招</span>
-        <button id="btn-end" style="background:#374151;color:var(--warn);flex:1;">结束回合 (+1 MP)</button>
-      </div>
-    </div>
-
-    <div class="hand-wrap" id="hand-wrap"></div>
+    <div class="hp-bar-bg"><div id="opp-hp-bar" class="hp-bar-fill"></div></div>
+    <div class="zone-box" id="opp-field"></div>
   </div>
 
-  <!-- 传机遮罩（本地双人） -->
-  <div id="pass-screen" class="pass-screen hidden">
-    <h2 id="pass-text">请交给下一位玩家</h2>
-    <button id="btn-pass-ok" style="background:var(--hp);color:var(--bg);padding:14px 32px;font-size:16px;">点击查看手牌</button>
+  <div class="panel" id="front-box">
+    <div class="row-between">
+      <span style="color:var(--sub);font-weight:bold;font-size:12px;">共享前线</span>
+      <span id="lbl-front-owner" style="font-size:12px;font-weight:bold;color:var(--dim);">空置</span>
+    </div>
+    <div class="zone-box front" id="front-field"></div>
   </div>
 
-  <!-- 弹窗 -->
-  <div id="modal" class="modal hidden">
-    <div class="modal-box">
-      <div class="row" style="justify-content:space-between;">
-        <strong id="modal-title"></strong>
-        <button id="modal-close" style="flex:0;padding:4px 10px;">✕</button>
+  <div class="panel" id="my-box">
+    <div class="row-between">
+      <span id="lbl-my-name" style="color:var(--hp);font-weight:bold;font-size:13px;">我方</span>
+      <span id="lbl-my-stats" style="font-size:12px;font-weight:bold;"></span>
+    </div>
+    <div class="hp-bar-bg"><div id="my-hp-bar" class="hp-bar-fill"></div></div>
+    <div class="zone-box" id="my-field"></div>
+  </div>
+
+  <div class="panel row-between">
+    <span id="lbl-log" style="font-size:13px;font-weight:bold;">准备开始</span>
+    <span id="lbl-hint" style="font-size:12px;font-weight:bold;color:var(--warn);"></span>
+  </div>
+
+  <div class="panel bottom-bar" id="bottom-bar">
+    <div class="mp-box">
+      <span style="font-size:11px;color:var(--sub);">指挥点</span>
+      <span id="lbl-my-mp" style="font-size:22px;font-weight:bold;color:var(--mp);">1</span>
+      <span id="lbl-my-slot" style="font-size:11px;color:var(--warn);font-weight:bold;">槽: 1</span>
+    </div>
+
+    <div class="trait-col">
+      <button class="btn" id="btn-scout" onclick="toggleOpt('scout')">👁 侦察 +2</button>
+      <button class="btn" id="btn-supply" onclick="toggleOpt('supply')">📦 补给 +1</button>
+      <button class="btn" id="btn-guard" onclick="toggleOpt('guard')">🛡️ 守护 +1</button>
+    </div>
+
+    <div class="hand-cards" id="hand-cards"></div>
+
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div style="display:flex;gap:4px;">
+        <button class="btn" id="btn-trade" style="background:var(--mp);color:var(--bg-main)" onclick="dispatchCmd({type:'trade_pt_slot'})">点换槽</button>
+        <button class="btn" id="btn-destroy" style="background:#7f1d1d;color:#fca5a5" onclick="dispatchCmd({type:'trade_slot_pt'})">炸槽换点</button>
       </div>
-      <div id="modal-body" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <button class="btn" id="btn-end" style="background:var(--hp);color:var(--bg-main);padding:8px 16px;font-size:13px;" onclick="dispatchCmd({type:'end_turn'})">结束回合</button>
     </div>
   </div>
+
+  <div class="panel overlay-bar hidden" id="overlay-bar"></div>
+</div>
+
+<!-- 浮动 SVG 指示箭头 -->
+<svg id="arrow-svg">
+  <defs>
+    <marker id="arrowhead-warn" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#fbbf24"/></marker>
+    <marker id="arrowhead-danger" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#f87171"/></marker>
+    <marker id="arrowhead-mp" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#60a5fa"/></marker>
+    <marker id="arrowhead-hp" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#34d399"/></marker>
+  </defs>
+  <path id="arrow-path" d="" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-dasharray="8 6" stroke-linecap="round" style="display:none;"/>
+</svg>
+<div id="drag-tooltip"></div>
+
+<!-- 通用弹窗 -->
+<div class="modal-mask" id="modal-mask">
+  <div class="modal" id="modal-box"></div>
+</div>
 
 <script>
-const MAX_ROUNDS = 12, MAX_HP = 25, MAX_MP = 12, START_HP = 20, START_MP = 1, START_SKILLS = 4, MAX_SKILLS = 9;
-const BOT_PERSONAS = [
-  ["利奥", "Leo"], ["伊桑", "Ethan"], ["克洛伊", "Chloe"], ["诺亚", "Noah"],
-  ["卢卡斯", "Lucas"], ["玛雅", "Maya"], ["利亚姆", "Liam"], ["佐伊", "Zoe"]
-];
-const SKILL_DB = {
-  "攻击": { name:["攻击","Attack"], tag:["常规","Normal"], desc:["造成等同当前\nMP 的伤害","Damage equal\nto current MP"], color:"#93c5fd" },
-  "重击": { name:["重击","Heavy"], tag:["-2 MP","-2 MP"], desc:["造成 MP + 3\n点爆发伤害","Deal MP + 3\nburst damage"], color:"#fca5a5" },
-  "冲击": { name:["冲击","Shock"], tag:["常规","Normal"], desc:["固定造成\n5 点伤害","Deal fixed\n5 damage"], color:"#fcd34d" },
-  "计划": { name:["计划","Plan"], tag:["蓄能","Charge"], desc:["MP +3\n(上限 12)","Gain +3 MP\n(Max 12)"], color:"#c4b5fd" },
-  "治疗": { name:["治疗","Heal"], tag:["回复","Heal"], desc:["回复 MP÷2+2\n点生命值","Restore\nMP÷2 + 2 HP"], color:"#6ee7b7" },
-  "爆破": { name:["爆破","Blast"], tag:["换血/重铸","Drain/Reforge"], desc:["换血(留敌5HP)\n敌≤5或己≥20重铸","Drain (min 5 HP)\nReforge ≤5/≥20"], color:"#fdba74" },
-  "掠夺": { name:["掠夺","Steal"], tag:["干扰","Disrupt"], desc:["偷取对手\n1 点 MP","Steal 1 MP\nfrom opponent"], color:"#67e8f9" },
-  "补给": { name:["补给","Supply"], tag:["免费","Free"], desc:["抽 2 张其他技能\n(不耗出招次数)","Draw 2 skills\n(Free action)"], color:"#f9a8d4" },
-  "侦察": { name:["侦察","Scout"], tag:["免费","Free"], desc:["2伤+窥2牌\n全明牌时抽1牌","2 dmg + peek 2\nDraw 1 if all seen"], color:"#a5b4fc" }
+const MAX_HP = 20, START_TROOPS = 50, MAX_FIELD = 6, MAX_FRONT = 5, NAVY_SLOT = 10;
+const BOT_NAMES = ["里奥", "伊凡", "查理", "诺亚", "卢卡", "玛雅", "里昂", "佐娅"];
+const UNIT_SPECS = {
+  "步兵": { slot: 0, icon: "🪖", color: "#93c5fd", desc: "同阵线可融合(任一不疲劳则保留行动) · 补给步兵不可融合 · 前线士气伤1" },
+  "炮兵": { slot: 5, icon: "🎯", color: "#fdba74", desc: "攻击不受反击 · 后排仅打前线 · 不可攻击总部与战斗机" },
+  "坦克": { slot: 9, icon: "🛡️", color: "#fca5a5", desc: "闪击(移动后同回合可攻) · 前线士气伤2 · 不可对空" },
+  "战斗机": { slot: 11, icon: "✈️", color: "#67e8f9", desc: "闪击 · 制空不受反击 · 不可打坦克 · 出牌预设攻防(不可贴膜)" },
+  "轰炸机": { slot: 11, icon: "💣", color: "#c4b5fd", desc: "出牌预设攻防(不可贴膜) · 移动/攻击失1防 · 后排坠毁返兵" }
 };
-const SKILL_NAMES = Object.keys(SKILL_DB);
-const EMOTES = [
-  ["哈喽","Hello there"],["祝好运，玩开心","Good luck, have fun"],["打得不错！","Well played!"],["漂亮！","Brilliant!"],
-  ["哎哟","Oops"],["好痛！","Ouch!"],["你在打什么主意？","What are you planning?"],["该你了","Your turn"],
-  ["我们绝不投降！","We will never surrender!"],["GG！","GG!"]
-];
-const I18N = {
-  title:["随 机 技 能 对 决","RANDOM SKILL DUEL"], nick:["玩家昵称","Nickname"], easy:["轻松","Easy"], normal:["标准","Normal"], hard:["高手","Hard"],
-  ai:["训练模式","Training Mode"], p2:["本地双人","Local 2P"], host:["创建房间","Host Room"], join:["加入房间","Join Room"],
-  sheet:["技能简表","Skill Sheet"], menu:["菜单","Menu"], surrender:["投降","Surrender"],
-  log:["战报","Log"], emote:["表情","Emote"], end_turn:["结束回合 (+1 MP)","End Turn (+1 MP)"], hint_act:["点击卡牌出招","Tap a card to cast"],
-  hint_wait:["等待对手行动...","Opponent's turn..."], again:["再来一局","Play Again"]
+const UNIT_ORDER = ["步兵", "炮兵", "坦克", "战斗机", "轰炸机"];
+const AIR_UNITS = ["战斗机", "轰炸机"];
+
+// 本地存储档案
+let profile = JSON.parse(localStorage.getItem("warfront_profile") || "null") || {
+  nick: "", diff: "normal", stats: { ai: { w: 0, l: 0 }, online: { w: 0, l: 0 } }
 };
+function saveProfile() { localStorage.setItem("warfront_profile", JSON.stringify(profile)); }
 
-let lang = "zh", diff = "normal", soundOn = true, mode = null, game = null, aiTimer = null, passPending = false;
-let peer = null, conn = null, remoteSnap = null;
-const $ = id => document.getElementById(id);
-const li = () => lang === "en" ? 1 : 0;
-const tr = k => (I18N[k] || [k, k])[li()];
-const skName = sk => SKILL_DB[sk] ? SKILL_DB[sk].name[li()] : sk;
-const getMaxActs = r => Math.min(2, Math.floor((r - 1) / 3) + 1);
-const drawSkill = (ex = null) => {
-  const pool = ex ? SKILL_NAMES.filter(s => s !== ex) : SKILL_NAMES;
-  return pool[Math.floor(Math.random() * pool.length)];
-};
-const canReforge = (myHp, oppHp) => oppHp <= 5 || myHp >= 20;
+let gameMode = "ai"; // 'ai' | 'local' | 'host' | 'join'
+let myRole = 0;      // 0 或 1
+let passPending = false;
+let statRecorded = false;
+let state = {};
+let opts = { scout: false, supply: false, guard: false };
+let pendingOrder = null;
+let drag = null;
 
-let audioCtx = null;
-function playSfx(name) {
-  if (!soundOn) return;
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const specs = {
-      cast: [[320,480,0.08,0.18]], heavy: [[190,95,0.16,0.25],[130,75,0.14,0.2]],
-      heal: [[523,523,0.07,0.16],[659,659,0.07,0.16],[784,784,0.11,0.18]], buff: [[440,660,0.11,0.16]],
-      turn: [[360,360,0.06,0.12]], win: [[523,523,0.09,0.18],[659,659,0.09,0.18],[784,784,0.09,0.18],[1046,1046,0.18,0.2]],
-      loss: [[392,370,0.12,0.16],[330,290,0.22,0.16]]
-    };
-    let t = audioCtx.currentTime;
-    for (const [fs, fe, dur, amp] of (specs[name] || [])) {
-      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-      osc.type = "sine"; osc.frequency.setValueAtTime(fs, t); osc.frequency.linearRampToValueAtTime(fe, t + dur);
-      g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(amp, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      osc.connect(g); g.connect(audioCtx.destination); osc.start(t); osc.stop(t + dur); t += dur;
-    }
-  } catch (e) {}
+// WebRTC P2P 变量
+let pc = null, dc = null;
+
+// 初始化主菜单
+function initMenu() {
+  document.getElementById("in-nick").value = profile.nick || "";
+  setDiff(profile.diff || "normal", false);
+  updateStatsLabel();
+  const grid = document.getElementById("codex-grid");
+  const list = UNIT_ORDER.map(k => ({ name: k, ...UNIT_SPECS[k] })).concat([
+    { name: "海军轰炸", slot: NAVY_SLOT, icon: "⚓", color: "#38bdf8", desc: "10槽解锁 · 每耗1点对敌方单位造成1伤（不可打总部）" }
+  ]);
+  grid.innerHTML = list.map(it => `
+    <div class="codex-card">
+      <div class="codex-top">
+        <span>${it.icon}${it.name}</span>
+        <span style="color:${it.color};font-size:12px;">${it.slot} 槽</span>
+      </div>
+      <div class="codex-desc">${it.desc}</div>
+    </div>
+  `).join("");
 }
 
-function getPreview(sk, mp, myHp, oppHp, hasUnk) {
-  const en = lang === "en";
-  if (sk === "攻击") return en ? `${mp} DMG` : `${mp} 伤`;
-  if (sk === "重击") return en ? `${mp+3} DMG` : `${mp+3} 伤`;
-  if (sk === "冲击") return en ? "5 DMG" : "5 伤";
-  if (sk === "计划") return `+${Math.min(3, MAX_MP - mp)} MP`;
-  if (sk === "治疗") return `+${Math.floor(mp/2)+2} HP`;
-  if (sk === "爆破") {
-    if (canReforge(myHp, oppHp)) return en ? "Reforge" : "免费重铸";
-    const v = Math.max(1, Math.floor(mp/2));
-    return en ? `${v}DMG/+${v}HP` : `${v}伤/+${v}血`;
-  }
-  if (sk === "掠夺") return en ? "Steal 1 MP" : "偷 1 MP";
-  if (sk === "补给") return en ? "+2 Skills" : "+2 技能";
-  if (sk === "侦察") return en ? (hasUnk ? "2DMG+Peek2" : "2DMG+Draw1") : (hasUnk ? "2伤+窥2牌" : "2伤+抽1牌");
-  return "";
+function saveNick() {
+  profile.nick = document.getElementById("in-nick").value.trim().slice(0, 16);
+  saveProfile();
 }
 
-class GameState {
-  constructor(p1, p2) { this.names = [p1, p2]; this.reset(); }
-  reset() {
-    const shuf = () => [...SKILL_NAMES, ...SKILL_NAMES].sort(() => Math.random() - 0.5).slice(0, START_SKILLS);
-    this.players = [
-      { hp: START_HP, mp: START_MP, skills: shuf(), known: Array(START_SKILLS).fill(false), newFlags: Array(START_SKILLS).fill(false) },
-      { hp: START_HP, mp: START_MP, skills: shuf(), known: Array(START_SKILLS).fill(false), newFlags: Array(START_SKILLS).fill(false) }
-    ];
-    this.firstPlayer = Math.random() < 0.5 ? 0 : 1;
-    this.activePlayer = this.firstPlayer;
-    this.turnsPlayed = 0; this.actionsLeft = 1; this.surrenderBy = null;
-    this.lastDraw = ""; this.lastActionLog = ""; this.lastEmote = "";
-    this.historyLogs = []; this.phase = "combat";
-    this.beginTurn(true);
-  }
-  get roundNum() { return Math.floor(this.turnsPlayed / 2) + 1; }
-  get maxActions() { return getMaxActs(this.roundNum); }
-  log(t) { this.historyLogs.push(t); if (this.historyLogs.length > 80) this.historyLogs.shift(); }
-  beginTurn(first = false) {
-    const p = this.activePlayer;
-    this.actionsLeft = this.maxActions;
-    this.players[p].newFlags = this.players[p].skills.map(() => false);
-    if (first) {
-      const fn = this.names[this.firstPlayer];
-      this.lastDraw = lang === "en" ? "First skips Turn 1 draw" : "先手首回合少抽 1 张";
-      this.lastActionLog = lang === "en" ? `${fn} goes first` : `${fn} 先攻`;
-      this.log(`[R1] ${this.lastActionLog}`); return;
-    }
-    if (this.players[p].skills.length < MAX_SKILLS) {
-      const d = drawSkill();
-      this.players[p].skills.push(d); this.players[p].known.push(false); this.players[p].newFlags.push(true);
-      this.lastDraw = lang === "en" ? `Drew: ${skName(d)}` : `抽牌：${skName(d)}`;
-    } else {
-      this.lastDraw = lang === "en" ? `Hand Full (${MAX_SKILLS})` : `手牌已满 (${MAX_SKILLS})`;
-    }
-  }
-  applySkill(idx) {
-    const p = this.activePlayer, me = this.players[p], opp = this.players[1 - p];
-    if (idx < 0 || idx >= me.skills.length) return;
-    me.newFlags = me.skills.map(() => false);
-    const sk = me.skills.splice(idx, 1)[0]; me.known.splice(idx, 1); me.newFlags.splice(idx, 1);
-    let consume = true, priv = "", pub = "", sfx = "cast";
-    if (sk === "攻击") { opp.hp -= me.mp; }
-    else if (sk === "重击") { opp.hp -= me.mp + 3; me.mp = Math.max(0, me.mp - 2); sfx = "heavy"; }
-    else if (sk === "冲击") { opp.hp -= 5; sfx = "heavy"; }
-    else if (sk === "计划") { me.mp += min(3, MAX_MP - me.mp); sfx = "buff"; }
-    else if (sk === "治疗") { me.hp += Math.min(Math.floor(me.mp/2)+2, MAX_HP - me.hp); sfx = "heal"; }
-    else if (sk === "爆破") {
-      if (canReforge(me.hp, opp.hp)) {
-        const ns = drawSkill("爆破");
-        if (me.skills.length < MAX_SKILLS) { me.skills.push(ns); me.known.push(false); me.newFlags.push(true); }
-        consume = false; sfx = "buff";
-        priv = lang === "en" ? `Reforged: [${skName(ns)}]` : `爆破重铸：【${skName(ns)}】`;
-        pub = lang === "en" ? "reforged [Blast]" : "触发【爆破】重铸";
-      } else {
-        const d = Math.max(1, Math.floor(me.mp/2));
-        opp.hp = Math.max(5, opp.hp - d); me.hp += Math.min(d, MAX_HP - me.hp); sfx = "heal";
-      }
-    } else if (sk === "掠夺") {
-      const st = Math.min(1, opp.mp); opp.mp -= st; me.mp += Math.min(st, MAX_MP - me.mp); sfx = "buff";
-    } else if (sk === "补给") {
-      const g = [];
-      for (let i = 0; i < 2; i++) {
-        if (me.skills.length >= MAX_SKILLS) break;
-        const s = drawSkill("补给"); me.skills.push(s); me.known.push(false); me.newFlags.push(true); g.push(skName(s));
-      }
-      consume = false; sfx = "buff";
-      priv = lang === "en" ? (g.length ? `Drew: ${g.join(", ")}` : "Hand full") : (g.length ? `补给：${g.join("、")}` : "手牌已满");
-    } else if (sk === "侦察") {
-      opp.hp -= 2; consume = false;
-      const unk = opp.known.map((k, i) => k ? -1 : i).filter(i => i >= 0);
-      if (unk.length) {
-        unk.sort(() => Math.random() - 0.5).slice(0, 2).forEach(i => opp.known[i] = true);
-      } else if (me.skills.length < MAX_SKILLS) {
-        const s = drawSkill("侦察"); me.skills.push(s); me.known.push(false); me.newFlags.push(true); sfx = "buff";
-        priv = lang === "en" ? `Scout bonus: [${skName(s)}]` : `侦察摸牌：【${skName(s)}】`;
-        pub = lang === "en" ? "triggered Scout draw" : "侦察触发额外摸牌";
-      }
-    }
-    playSfx(sfx);
-    this.lastActionLog = pub ? `${this.names[p]} ${pub}` : (lang === "en" ? `${this.names[p]} cast [${skName(sk)}]` : `${this.names[p]} 打出【${skName(sk)}】`);
-    this.log(`[R${this.roundNum}] ${this.lastActionLog}`);
-    if (priv) this.lastDraw = priv;
-    if (consume) this.actionsLeft--;
-    if (me.hp <= 0 || opp.hp <= 0) { this.phase = "ended"; }
-    else if (this.actionsLeft <= 0 || !me.skills.length) { this.endTurn(); }
-  }
-  endTurn() {
-    const p = this.activePlayer;
-    this.players[p].newFlags = this.players[p].skills.map(() => false);
-    this.players[p].mp = Math.min(MAX_MP, this.players[p].mp + 1);
-    this.turnsPlayed++;
-    if (this.players[0].hp <= 0 || this.players[1].hp <= 0 || this.turnsPlayed >= MAX_ROUNDS * 2) {
-      this.phase = "ended"; return;
-    }
-    this.activePlayer = 1 - p;
-    playSfx("turn");
-    this.beginTurn(false);
-    if (mode === "2p") passPending = true;
-  }
-  getWinner() {
-    const en = lang === "en";
-    if (this.surrenderBy !== null) {
-      const w = 1 - this.surrenderBy;
-      return [w, en ? `${this.names[this.surrenderBy]} surrendered · ${this.names[w]} Wins!` : `${this.names[this.surrenderBy]} 投降 · ${this.names[w]} 获胜`];
-    }
-    const [h0, h1] = [this.players[0].hp, this.players[1].hp], [m0, m1] = [this.players[0].mp, this.players[1].mp];
-    if (h0 !== h1) { const w = h0 > h1 ? 0 : 1; return [w, en ? `${this.names[w]} Wins!` : `${this.names[w]} 获胜`]; }
-    if (m0 !== m1) { const w = m0 > m1 ? 0 : 1; return [w, en ? `HP Tied · ${this.names[w]} wins by MP` : `血量相同 · ${this.names[w]} 凭更高 MP 获胜`]; }
-    return [null, en ? "Draw" : "平局"];
-  }
-  toSnapshot(role) {
-    const mSk = r => {
-      const pd = this.players[r];
-      return role === r ? [...pd.skills] : pd.skills.map((s, i) => pd.known[i] ? s : "???");
-    };
-    const mNew = r => role === r ? [...this.players[r].newFlags] : this.players[r].skills.map(() => false);
-    const [wIdx, wTxt] = this.phase === "ended" ? this.getWinner() : [null, ""];
-    return {
-      phase: this.phase, roundNum: this.roundNum, activePlayer: this.activePlayer,
-      actionsLeft: this.actionsLeft, maxActions: this.maxActions,
-      hp: [this.players[0].hp, this.players[1].hp], mp: [this.players[0].mp, this.players[1].mp],
-      names: [...this.names], skills: [mSk(0), mSk(1)],
-      known: [[...this.players[0].known], [...this.players[1].known]],
-      newFlags: [mNew(0), mNew(1)], winnerIdx: wIdx, winnerText: wTxt,
-      lastDraw: role === this.activePlayer ? this.lastDraw : "",
-      lastActionLog: this.lastActionLog, lastEmote: this.lastEmote,
-      historyLogs: [...this.historyLogs], viewerRole: role
-    };
-  }
+function setDiff(d, save = true) {
+  profile.diff = d;
+  if (save) saveProfile();
+  document.querySelectorAll(".diff-btn").forEach(b => b.classList.toggle("active", b.dataset.d === d));
 }
 
-function aiChoose(aiSkills, ah, am, ph, pm, actsLeft, rNum, unkCnt) {
-  if (!aiSkills.length || actsLeft <= 0) return null;
-  if (diff === "easy" && Math.random() < 0.45) return Math.floor(Math.random() * aiSkills.length);
-  const sim = (sk, a, b, c, d) => {
-    if (sk === "攻击") c -= b;
-    else if (sk === "重击") { c -= b + 3; b = Math.max(0, b - 2); }
-    else if (sk === "冲击") c -= 5;
-    else if (sk === "计划") b += Math.min(3, MAX_MP - b);
-    else if (sk === "治疗") a += Math.min(Math.floor(b/2)+2, MAX_HP - a);
-    else if (sk === "爆破" && !canReforge(a, c)) { const dm = Math.max(1, Math.floor(b/2)); c = Math.max(5, c - dm); a += Math.min(dm, MAX_HP - a); }
-    else if (sk === "掠夺") { const st = Math.min(1, d); d -= st; b += Math.min(st, MAX_MP - b); }
-    else if (sk === "侦察") c -= 2;
-    return [a, b, c, d];
-  };
-  const evalS = (a, b, c, d, sp) => {
-    if (c <= 0) return 10000 - sp;
-    const hw = a <= 9 ? 3.2 : (a <= 15 ? 2.3 : 1.6);
-    const mw = (rNum >= MAX_ROUNDS - 1 && a === c) ? 3.5 : Math.max(0.3, Math.min(1.8, (MAX_ROUNDS - rNum) * 0.25));
-    return a * hw - c * (c <= 10 ? 2.6 : 2.0) + (b - d * 0.7) * mw - sp * 3.0;
-  };
-  let bestS = evalS(ah, am, ph, pm, 0), bestI = null, lethal = false;
-  function dfs(rem, a, b, c, d, acts, sp, first) {
-    if (sp > 0) { if (c <= 0) lethal = true; const sc = evalS(a, b, c, d, sp); if (sc > bestS) { bestS = sc; bestI = first; } }
-    if (acts === 0 || c <= 0) return;
-    const seen = new Set();
-    for (const i of rem) {
-      const sk = aiSkills[i];
-      if (sk === "补给" || sk === "侦察" || seen.has(sk) || (sk === "爆破" && canReforge(a, c))) continue;
-      seen.add(sk);
-      const [na, nb, nc, nd] = sim(sk, a, b, c, d);
-      dfs(rem.filter(x => x !== i), na, nb, nc, nd, acts - 1, sp + 1, first === null ? i : first);
-    }
-  }
-  dfs(aiSkills.map((_, i) => i), ah, am, ph, pm, actsLeft, 0, null);
-  if (!lethal) {
-    if (aiSkills.includes("侦察") && (ph <= 2 || unkCnt > 0 || aiSkills.length <= 4)) return aiSkills.indexOf("侦察");
-    if (aiSkills.includes("补给") && aiSkills.length <= MAX_SKILLS - 2) return aiSkills.indexOf("补给");
-    if (aiSkills.includes("爆破") && canReforge(ah, ph) && aiSkills.length <= 5) return aiSkills.indexOf("爆破");
-  }
-  return bestI;
-}
-
-function cleanupNet() {
-  if (conn) { try { conn.close(); } catch (e) {} conn = null; }
-  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
-  remoteSnap = null;
-}
-
-function syncHost() {
-  if (mode === "host" && game) {
-    if (conn && conn.open) conn.send({ type: "state", snap: game.toSnapshot(1) });
-    renderArena();
-  }
-}
-
-function handleAction(type, idx = null, emote = null, fromRole = 0) {
-  if (mode === "join") {
-    if (conn && conn.open) conn.send({ type, idx, emote });
-    return;
-  }
-  if (!game) return;
-  if (type === "emote") {
-    game.lastEmote = `${game.names[fromRole]}: "${emote}"`;
-  } else if (game.phase === "combat") {
-    if (type === "surrender") {
-      game.surrenderBy = fromRole; game.players[fromRole].hp = 0; game.phase = "ended";
-    } else if (game.activePlayer === fromRole) {
-      game.lastEmote = "";
-      if (type === "play" && idx !== null) game.applySkill(idx);
-      else if (type === "end") game.endTurn();
-    }
-  }
-  if (mode === "host") syncHost();
-  else { renderArena(); scheduleAI(); }
-}
-
-function renderMenu() {
-  cleanupNet();
-  mode = null;
-  $("m-title").textContent = tr("title");
-  $("inp-nick").placeholder = tr("nick");
-  $("btn-ai").textContent = tr("ai");
-  $("btn-2p").textContent = tr("p2");
-  $("btn-host").textContent = tr("host");
-  $("btn-join").textContent = tr("join");
-  $("m-sheet").textContent = tr("sheet");
-  $("btn-sfx").textContent = soundOn ? "SFX ON" : "MUTED";
-  $("btn-sfx").style.color = soundOn ? "var(--hp)" : "var(--sub)";
-  document.querySelectorAll(".diff-btn").forEach(b => {
-    b.textContent = tr(b.dataset.d);
-    b.classList.toggle("active", b.dataset.d === diff);
-  });
-  $("skill-sheet").innerHTML = SKILL_NAMES.map(k => {
-    const m = SKILL_DB[k];
-    return `<div class="skill-ref"><div class="sname" style="color:${m.color}">${m.name[li()]} [${m.tag[li()]}]</div><div class="sdesc">${m.desc[li()].replace(/\n/g," ")}</div></div>`;
-  }).join("");
-}
-
-function renderArena() {
-  const snap = mode === "join" ? remoteSnap : (game ? game.toSnapshot(mode === "2p" ? game.activePlayer : 0) : null);
-  if (!snap) return;
-  const viewRole = snap.viewerRole, oppRole = 1 - viewRole;
-  const myTurn = snap.phase === "combat" && snap.activePlayer === viewRole;
-
-  if (mode === "2p" && passPending && snap.phase === "combat") {
-    $("pass-text").textContent = lang === "en" ? `Pass to [${snap.names[viewRole]}]` : `请交给【${snap.names[viewRole]}】`;
-    $("btn-pass-ok").textContent = lang === "en" ? "Tap to view hand" : "点击查看手牌";
-    $("pass-screen").classList.remove("hidden");
-  } else {
-    $("pass-screen").classList.add("hidden");
-  }
-
-  $("lbl-round").textContent = `R${snap.roundNum}/${MAX_ROUNDS}`;
-  $("lbl-turn").textContent = snap.phase === "ended" ? (lang === "en" ? "Game Over" : "对局结束") : snap.names[snap.activePlayer];
-  $("lbl-acts").textContent = lang === "en" ? `Act ${snap.actionsLeft}/${snap.maxActions}` : `行动 ${snap.actionsLeft}/${snap.maxActions}`;
-  $("btn-emote").textContent = tr("emote"); $("btn-log").textContent = tr("log");
-  $("btn-surr").textContent = tr("surrender"); $("btn-menu").textContent = tr("menu");
-  $("btn-end").textContent = tr("end_turn"); $("btn-end").disabled = !myTurn;
-
-  $("opp-name").textContent = snap.names[oppRole];
-  $("opp-hp").textContent = `${Math.max(0, snap.hp[oppRole])}/${MAX_HP} HP`;
-  $("opp-mp").textContent = `${snap.mp[oppRole]}/${MAX_MP} MP`;
-  $("opp-hp-bar").style.width = `${Math.max(0, Math.min(100, snap.hp[oppRole] / MAX_HP * 100))}%`;
-  const oppCards = snap.skills[oppRole].map(s => s === "???" ? "[?]" : `[${skName(s)}]`).join(" ");
-  $("opp-intel").textContent = (lang === "en" ? `Opp Hand (${snap.skills[oppRole].length}): ` : `对手手牌 (${snap.skills[oppRole].length})：`) + (oppCards || "-");
-
-  $("me-name").textContent = snap.names[viewRole];
-  $("me-hp").textContent = `${Math.max(0, snap.hp[viewRole])}/${MAX_HP} HP`;
-  $("me-mp").textContent = `${snap.mp[viewRole]}/${MAX_MP} MP`;
-  $("me-hp-bar").style.width = `${Math.max(0, Math.min(100, snap.hp[viewRole] / MAX_HP * 100))}%`;
-  $("hint-txt").textContent = myTurn ? tr("hint_act") : tr("hint_wait");
-
-  if (snap.phase === "ended") {
-    $("stage-log").textContent = snap.winnerText;
-    $("stage-sub").innerHTML = mode === "join"
-      ? (lang === "en" ? "Waiting for host..." : "等待房主重开...")
-      : `<button onclick="restartGame()" style="background:var(--hp);color:var(--bg);padding:6px 18px;">${tr("again")}</button>`;
-    playSfx(snap.winnerIdx === viewRole ? "win" : "loss");
-  } else {
-    $("stage-log").textContent = snap.lastEmote || snap.lastActionLog || "";
-    $("stage-sub").textContent = snap.lastDraw || "";
-  }
-
-  const hasUnk = snap.known[oppRole].some(k => !k);
-  $("hand-wrap").innerHTML = snap.skills[viewRole].map((sk, idx) => {
-    const m = SKILL_DB[sk];
-    const isNew = snap.newFlags[viewRole][idx], isKnown = snap.known[viewRole][idx];
-    const tagTxt = isNew ? "NEW" : (isKnown ? (lang === "en" ? "SEEN" : "已暴露") : m.tag[li()]);
-    const tagCol = isNew ? "var(--warn)" : (isKnown ? "var(--intel)" : m.color);
-    const prev = getPreview(sk, snap.mp[viewRole], snap.hp[viewRole], snap.hp[oppRole], hasUnk);
-    return `<div class="card ${myTurn ? "" : "disabled"} ${isNew ? "is-new" : ""}" style="border-color:${isNew ? m.color : ""}" onclick="onPlayCard(${idx})">
-      <div class="c-tag" style="color:${tagCol}">${tagTxt}</div>
-      <div class="c-name">${m.name[li()]}</div>
-      <div class="c-desc">${m.desc[li()]}</div>
-      <div class="c-prev" style="color:${m.color}">${prev}</div>
-    </div>`;
-  }).join("");
-}
-
-function scheduleAI() {
-  clearTimeout(aiTimer);
-  if (mode !== "ai" || !game || game.phase !== "combat" || game.activePlayer !== 1) return;
-  aiTimer = setTimeout(() => {
-    const ai = game.players[1], pl = game.players[0];
-    const unk = pl.known.filter(k => !k).length;
-    const idx = aiChoose(ai.skills, ai.hp, ai.mp, pl.hp, pl.mp, game.actionsLeft, game.roundNum, unk);
-    if (idx === null) game.endTurn(); else game.applySkill(idx);
-    renderArena();
-    scheduleAI();
-  }, 650);
-}
-
-window.onPlayCard = idx => {
-  const viewRole = mode === "join" ? 1 : (mode === "2p" ? game.activePlayer : 0);
-  handleAction("play", idx, null, viewRole);
-};
-
-function startLocalGame(m) {
-  mode = m; passPending = false;
-  const nick = $("inp-nick").value.trim() || (lang === "en" ? "Player 1" : "玩家 1");
-  const bot = BOT_PERSONAS[Math.floor(Math.random() * BOT_PERSONAS.length)][li()];
-  const p2 = m === "ai" ? `${bot} (AI)` : (lang === "en" ? "Player 2" : "玩家 2");
-  game = new GameState(nick, p2);
-  $("menu").classList.add("hidden");
-  $("arena").classList.remove("hidden");
-  renderArena();
-  scheduleAI();
-}
-
-window.restartGame = () => {
-  if (mode === "host" && game) { game.reset(); syncHost(); }
-  else startLocalGame(mode);
-};
-
-// ==================== PeerJS 房间码联机 ====================
-function openHostModal() {
-  cleanupNet();
-  const code = String(Math.floor(1000 + Math.random() * 9000));
-  const roomId = `rsd-duel-${code}`;
-  $("modal-title").textContent = tr("host");
-  $("modal-body").innerHTML = `
-    <div style="font-size:13px;color:var(--sub);text-align:center;">${lang === "en" ? "Share Room Code or Link" : "将房间码或邀请链接发给好友"}</div>
-    <div class="code-box">${code}</div>
-    <button id="btn-copy-link" style="background:var(--mp);color:var(--bg);">${lang === "en" ? "Copy Invite Link" : "复制一键邀请链接"}</button>
-    <div id="host-status" style="font-size:12px;color:var(--warn);text-align:center;">${lang === "en" ? "Connecting to lobby..." : "正在生成房间..."}</div>
-  `;
-  $("modal").classList.remove("hidden");
-
-  $("btn-copy-link").onclick = () => {
-    const url = `${location.origin}${location.pathname}?room=${code}`;
-    navigator.clipboard?.writeText(url);
-    $("btn-copy-link").textContent = lang === "en" ? "Copied!" : "已复制链接！";
-  };
-
-  peer = new Peer(roomId);
-  peer.on("open", () => {
-    $("host-status").textContent = lang === "en" ? "Waiting for opponent to join..." : "房间已就绪，等待好友加入...";
-  });
-  peer.on("connection", c => {
-    conn = c;
-    conn.on("data", msg => {
-      if (msg.type === "hello") {
-        mode = "host";
-        const p1 = $("inp-nick").value.trim() || (lang === "en" ? "Host" : "房主");
-        const p2 = msg.nick || (lang === "en" ? "Guest" : "访客");
-        game = new GameState(p1, p2);
-        $("modal").classList.add("hidden");
-        $("menu").classList.add("hidden");
-        $("arena").classList.remove("hidden");
-        syncHost();
-      } else {
-        handleAction(msg.type, msg.idx, msg.emote, 1);
-      }
-    });
-    conn.on("close", () => { alert(lang === "en" ? "Opponent disconnected" : "对手已断开连接"); backToMenu(); });
-  });
-  peer.on("error", err => {
-    $("host-status").textContent = `Error: ${err.type}`;
-  });
-}
-
-function openJoinModal(presetCode = "") {
-  cleanupNet();
-  $("modal-title").textContent = tr("join");
-  $("modal-body").innerHTML = `
-    <input id="inp-room-code" maxlength="6" placeholder="${lang === "en" ? "4-digit Room Code" : "输入 4 位房间码"}" value="${presetCode}" style="text-align:center;font-size:20px;letter-spacing:4px;" />
-    <button id="btn-do-join" style="background:var(--hp);color:var(--bg);">${lang === "en" ? "Connect" : "加入对战"}</button>
-    <div id="join-status" style="font-size:12px;color:var(--warn);text-align:center;"></div>
-  `;
-  $("modal").classList.remove("hidden");
-
-  const connectNow = () => {
-    const code = $("inp-room-code").value.trim();
-    if (!code) return;
-    $("join-status").textContent = lang === "en" ? "Connecting..." : "正在连接房间...";
-    peer = new Peer();
-    peer.on("open", () => {
-      conn = peer.connect(`rsd-duel-${code}`);
-      conn.on("open", () => {
-        mode = "join";
-        const nick = $("inp-nick").value.trim() || (lang === "en" ? "Guest" : "访客");
-        conn.send({ type: "hello", nick });
-        $("modal").classList.add("hidden");
-        $("menu").classList.add("hidden");
-        $("arena").classList.remove("hidden");
-      });
-      conn.on("data", msg => {
-        if (msg.type === "state") {
-          remoteSnap = msg.snap;
-          renderArena();
-        }
-      });
-      conn.on("close", () => { alert(lang === "en" ? "Host disconnected" : "房主已断开连接"); backToMenu(); });
-    });
-    peer.on("error", err => {
-      $("join-status").textContent = (lang === "en" ? "Failed: " : "连接失败：") + err.type;
-    });
-  };
-  $("btn-do-join").onclick = connectNow;
-  if (presetCode) connectNow();
+function updateStatsLabel() {
+  const s = profile.stats;
+  document.getElementById("menu-stats").textContent = `训练 ${s.ai.w}胜${s.ai.l}负  |  联机 ${s.online.w}胜${s.online.l}负`;
 }
 
 function backToMenu() {
-  clearTimeout(aiTimer);
-  $("arena").classList.add("hidden");
-  $("menu").classList.remove("hidden");
-  renderMenu();
+  if (pc) { try { pc.close(); } catch (e) {} pc = null; dc = null; }
+  document.getElementById("arena-view").classList.add("hidden");
+  document.getElementById("menu-view").classList.remove("hidden");
+  updateStatsLabel();
 }
 
-$("btn-lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; renderMenu(); };
-$("btn-sfx").onclick = () => { soundOn = !soundOn; renderMenu(); };
-document.querySelectorAll(".diff-btn").forEach(b => b.onclick = () => { diff = b.dataset.d; renderMenu(); });
-$("btn-ai").onclick = () => startLocalGame("ai");
-$("btn-2p").onclick = () => startLocalGame("2p");
-$("btn-host").onclick = openHostModal;
-$("btn-join").onclick = () => openJoinModal();
-$("btn-pass-ok").onclick = () => { passPending = false; renderArena(); };
-$("btn-end").onclick = () => {
-  const r = mode === "join" ? 1 : (mode === "2p" ? game.activePlayer : 0);
-  handleAction("end", null, null, r);
-};
-$("btn-surr").onclick = () => {
-  const r = mode === "join" ? 1 : (mode === "2p" ? game.activePlayer : 0);
-  handleAction("surrender", null, null, r);
-};
-$("btn-menu").onclick = backToMenu;
-$("modal-close").onclick = () => { $("modal").classList.add("hidden"); if (!mode) cleanupNet(); };
-$("btn-log").onclick = () => {
-  const snap = mode === "join" ? remoteSnap : (game ? game.toSnapshot(0) : null);
-  if (!snap) return;
-  $("modal-title").textContent = tr("log");
-  $("modal-body").innerHTML = `<div class="log-list">${snap.historyLogs.slice().reverse().map(l => `<div>${l}</div>`).join("")}</div>`;
-  $("modal").classList.remove("hidden");
-};
-$("btn-emote").onclick = () => {
-  const r = mode === "join" ? 1 : (mode === "2p" ? game.activePlayer : 0);
-  $("modal-title").textContent = tr("emote");
-  $("modal-body").innerHTML = `<div class="emote-grid">${EMOTES.map(e => `<button onclick="sendEmote('${e[li()]}', ${r})">${e[li()]}</button>`).join("")}</div>`;
-  $("modal").classList.remove("hidden");
-};
-window.sendEmote = (txt, r) => {
-  $("modal").classList.add("hidden");
-  handleAction("emote", null, txt, r);
-};
+function startGame(mode, p0Name, p1Name) {
+  saveNick();
+  gameMode = mode;
+  myRole = 0;
+  passPending = false;
+  statRecorded = false;
+  pendingOrder = null;
+  const nick = profile.nick || "指挥官";
+  const n0 = p0Name || (mode === "local" ? "玩家 1" : nick);
+  const n1 = p1Name || (mode === "local" ? "玩家 2" : BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)]);
 
-renderMenu();
-// 自动识别邀请链接里的 ?room=XXXX
-const urlRoom = new URLSearchParams(location.search).get("room");
-if (urlRoom) openJoinModal(urlRoom);
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  let uid = 1;
+  const first = Math.random() < 0.5 ? 0 : 1;
+  state = {
+    phase: "combat",
+    turns: 0,
+    active: first,
+    names: [n0, n1],
+    players: [
+      { troops: START_TROOPS, slots: 1, points: 1, field: [{ uid: uid++, type: "总部", atk: 0, def: MAX_HP, scout: false, supply: false, guard: false, fatigue: true, attacked: true, owner: 0 }] },
+      { troops: START_TROOPS, slots: 1, points: 1, field: [{ uid: uid++, type: "总部", atk: 0, def: MAX_HP, scout: false, supply: false, guard: false, fatigue: true, attacked: true, owner: 1 }] }
+    ],
+    frontline: [],
+    nextUid: uid,
+    logs: [`[开局] ${first === 0 ? n0 : n1} 先攻`], lastLog: `${first === 0 ? n0 : n1} 先攻`
+  };
+
+  document.getElementById("menu-view").classList.add("hidden");
+  document.getElementById("arena-view").classList.remove("hidden");
+  if (mode === "local") myRole = state.active;
+  render();
+  if (mode === "ai" && state.active === 1) setTimeout(runAi, 700);
+}
+
+// ==================== 联机 P2P（免服务器） ====================
+function openP2PHost() {
+  saveNick();
+  const box = document.getElementById("modal-box");
+  box.innerHTML = `
+    <h3>创建联机房间 (WebRTC P2P)</h3>
+    <div class="field-grp"><label>1. 将下方邀请码复制发给好友：</label><textarea id="p2p-offer" rows="3" readonly>生成中...</textarea></div>
+    <div class="field-grp"><label>2. 粘贴好友发回的应答码并连接：</label><textarea id="p2p-answer" rows="3" placeholder="在此粘贴好友的应答码"></textarea></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn" style="background:var(--hp);color:var(--bg-main)" onclick="confirmP2PHost()">建立连接</button>
+    </div>`;
+  document.getElementById("modal-mask").style.display = "flex";
+
+  pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+  dc = pc.createDataChannel("warfront");
+  setupDataChannel(dc, true);
+  pc.onicecandidate = e => {
+    if (!e.candidate && document.getElementById("p2p-offer")) {
+      document.getElementById("p2p-offer").value = btoa(unescape(encodeURIComponent(JSON.stringify(pc.localDescription))));
+    }
+  };
+  pc.createOffer().then(o => pc.setLocalDescription(o));
+}
+
+function confirmP2PHost() {
+  try {
+    const raw = document.getElementById("p2p-answer").value.trim();
+    const desc = JSON.parse(decodeURIComponent(escape(atob(raw))));
+    pc.setRemoteDescription(desc);
+  } catch (e) { alert("应答码格式无效"); }
+}
+
+function openP2PJoin() {
+  saveNick();
+  const box = document.getElementById("modal-box");
+  box.innerHTML = `
+    <h3>加入联机房间 (WebRTC P2P)</h3>
+    <div class="field-grp"><label>1. 粘贴房主的邀请码：</label><textarea id="p2p-in-offer" rows="3" placeholder="粘贴邀请码"></textarea></div>
+    <div style="margin-bottom:10px;"><button class="btn" style="width:100%;background:var(--mp);color:var(--bg-main)" onclick="genP2PAnswer()">生成应答码</button></div>
+    <div class="field-grp"><label>2. 复制下方应答码发回给房主：</label><textarea id="p2p-out-answer" rows="3" readonly></textarea></div>
+    <div style="text-align:right;"><button class="btn" onclick="closeModal()">取消</button></div>`;
+  document.getElementById("modal-mask").style.display = "flex";
+}
+
+function genP2PAnswer() {
+  try {
+    const raw = document.getElementById("p2p-in-offer").value.trim();
+    const desc = JSON.parse(decodeURIComponent(escape(atob(raw))));
+    pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    pc.ondatachannel = e => { dc = e.channel; setupDataChannel(dc, false); };
+    pc.onicecandidate = e => {
+      if (!e.candidate && document.getElementById("p2p-out-answer")) {
+        document.getElementById("p2p-out-answer").value = btoa(unescape(encodeURIComponent(JSON.stringify(pc.localDescription))));
+      }
+    };
+    pc.setRemoteDescription(desc).then(() => pc.createAnswer()).then(a => pc.setLocalDescription(a));
+  } catch (e) { alert("邀请码无效"); }
+}
+
+function setupDataChannel(channel, isHost) {
+  channel.onopen = () => {
+    closeModal();
+    if (isHost) {
+      startGame("host", profile.nick || "房主", "客机指挥官");
+      channel.send(JSON.stringify({ type: "sync", state }));
+    } else {
+      gameMode = "join";
+      myRole = 1;
+      document.getElementById("menu-view").classList.add("hidden");
+      document.getElementById("arena-view").classList.remove("hidden");
+      channel.send(JSON.stringify({ type: "hello", nick: profile.nick || "客机指挥官" }));
+    }
+  };
+  channel.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (gameMode === "host") {
+      if (msg.type === "hello") { state.names[1] = msg.nick; channel.send(JSON.stringify({ type: "sync", state })); render(); }
+      else if (msg.type === "cmd") { applyCmd(1, msg.cmd); channel.send(JSON.stringify({ type: "sync", state })); render(); }
+    } else if (gameMode === "join") {
+      if (msg.type === "sync") { state = msg.state; render(); }
+    }
+  };
+  channel.onclose = () => { alert("联机已断开"); backToMenu(); };
+}
+
+// ==================== 游戏规则引擎 ====================
+function logMsg(msg) {
+  const r = Math.floor(state.turns / 2) + 1;
+  state.lastLog = msg;
+  state.logs.push(`[R${r}] ${msg}`); }  function findUnit(uid) { for (let p of [0, 1]) { let idx = state.players[p].field.findIndex(u => u.uid === uid); if (idx !== -1) return { u: state.players[p].field[idx], zone: "field", owner: p, idx }; } let fIdx = state.frontline.findIndex(u => u.uid === uid); if (fIdx !== -1) return { u: state.frontline[fIdx], zone: "frontline", owner: state.frontline[fIdx].owner, idx: fIdx }; return null; }  function canAttackType(a, d) { if (d === "总部") return a !== "炮兵"; if (a === "步兵") return !["坦克", "战斗机", "轰炸机"].includes(d); if (a === "坦克") return !["战斗机", "轰炸机"].includes(d); if (a === "炮兵") return d !== "战斗机"; if (a === "战斗机") return d !== "坦克"; if (a === "轰炸机") return d !== "战斗机"; return true; }  function calcMorale() { if (!state.frontline.length \vert{}\vert{} !state.frontline.some(u => u.scout)) return 0; return state.frontline.reduce((s, u) => s + (u.type === "步兵" ? 1 : (u.type === "坦克" ? 2 : 0)), 0); }  function toggleOpt(k) { opts[k] = !opts[k]; render(); }  function dispatchCmd(cmd) { if (gameMode === "join") { if (dc && dc.readyState === "open") dc.send(JSON.stringify({ type: "cmd", cmd })); return; } const actor = gameMode === "local" ? state.active : 0; applyCmd(actor, cmd); if (gameMode === "host" && dc && dc.readyState === "open") dc.send(JSON.stringify({ type: "sync", state })); render(); if (gameMode === "ai" && state.phase === "combat" && state.active === 1) setTimeout(runAi, 650); }  function applyCmd(p, cmd) { if (state.phase !== "combat" \vert{}\vert{} state.active !== p) return; const pl = state.players[p]; const pName = state.names[p];  if (cmd.type === "deploy") { const { uType } = cmd; let { scout, supply, guard, initAtk = 0, initDef = 1 } = cmd; if (pl.field.length >= MAX_FIELD) return setHint("支援阵线已满"); const req = UNIT_SPECS[uType].slot; if (!(pl.slots < 1 && uType === "步兵") && pl.slots < req) return setHint(`需 ${req} 槽位`);
+    if (!["步兵", "坦克"].includes(uType)) { scout = false; guard = false; }
+    if (uType !== "步兵") supply = false;
+
+    const baseCost = 1 + (scout ? 2 : 0) + (supply ? 1 : 0) + (guard ? 1 : 0);
+    let uAtk = 0, uDef = 1, cost = baseCost;
+    if (AIR_UNITS.includes(uType)) {
+      initAtk = Math.max(0, Math.floor(initAtk));
+      initDef = Math.max(1, Math.floor(initDef));
+      cost = baseCost + initDef;
+      if (pl.troops < initAtk) return setHint("兵力不足");
+      if (pl.points < cost) return setHint(`需 ${cost} 点指挥点`); pl.troops -= initAtk; pl.points -= cost; uAtk = initAtk; uDef = initDef; } else { if (pl.points < cost) return setHint(`需 ${cost} 点指挥点`);
+      pl.points -= cost;
+    }
+    pl.field.push({ uid: state.nextUid++, type: uType, atk: uAtk, def: uDef, scout, supply, guard, fatigue: true, attacked: false, owner: p });
+    const tags = [scout && "侦察", supply && "补给", guard && "守护"].filter(Boolean);
+    logMsg(`${pName} 部署【${uType}】(${uAtk}/${uDef})${tags.length ? " [" + tags.join("+") + "]" : ""}`); }  else if (cmd.type === "merge") { const f1 = findUnit(cmd.src), f2 = findUnit(cmd.dst); if (!f1 \vert{}\vert{} !f2 \vert{}\vert{} f1.owner !== p \vert{}\vert{} f2.owner !== p \vert{}\vert{} cmd.src === cmd.dst) return; if (f1.u.type !== "步兵" \vert{}\vert{} f2.u.type !== "步兵") return setHint("仅步兵可融合"); if (f1.u.supply \vert{}\vert{} f2.u.supply) return setHint("带有【补给】的步兵不能融合"); if (f1.zone !== f2.zone) return setHint("需在同一阵线才可融合"); if (f1.zone === "field") pl.field.splice(f1.idx, 1); else state.frontline.splice(f1.idx, 1); f2.u.atk += f1.u.atk; f2.u.def += f1.u.def; f2.u.scout = f2.u.scout \vert{}\vert{} f1.u.scout; f2.u.guard = f2.u.guard \vert{}\vert{} f1.u.guard; if (!f1.u.fatigue \vert{}\vert{} !f2.u.fatigue) { f2.u.fatigue = false; f2.u.attacked = false; } logMsg(`🪖 ${pName} 融合步兵 → ${f2.u.atk}/${f2.u.def}${!f2.u.fatigue ? " (保留行动)" : ""}`); }  else if (cmd.type === "buff") { const f = findUnit(cmd.uid); if (!f \vert{}\vert{} f.owner !== p \vert{}\vert{} ["总部", "战斗机", "轰炸机"].includes(f.u.type)) return setHint("飞机与总部不可贴膜"); if (f.zone === "frontline" && !state.frontline.some(u => u.owner === p && u.supply)) return setHint("前线无补给单位，无法贴膜"); if (pl.troops < cmd.atk \vert{}\vert{} pl.points < cmd.def) return setHint("资源不足"); pl.troops -= cmd.atk; pl.points -= cmd.def; f.u.atk += cmd.atk; f.u.def += cmd.def; logMsg(`✨ ${pName} 强化【${f.u.type}】(+${cmd.atk}/+${cmd.def} →${f.u.atk}/${f.u.def})`); }  else if (cmd.type === "navy") { const f = findUnit(cmd.target); if (pl.slots < NAVY_SLOT \vert{}\vert{} pl.points < cmd.pts \vert{}\vert{} !f \vert{}\vert{} f.owner === p \vert{}\vert{} f.u.type === "总部") return setHint("不可轰炸总部"); pl.points -= cmd.pts; f.u.def -= cmd.pts; logMsg(`⚓ ${pName} 海军轰炸【${f.u.type}】(-${cmd.pts} 防)`);
+    if (f.u.def <= 0) killUnit(f.u, f.zone);
+    checkWin();
+  }
+
+  else if (cmd.type === "move") {
+    const f = findUnit(cmd.uid);
+    if (!f || f.owner !== p || f.u.type === "总部" || f.u.fatigue || f.zone === cmd.zone) return setHint("当前不可移动");
+    let cost = ["坦克", "战斗机", "轰炸机"].includes(f.u.type) ? 1 : 0;
+    if (pl.slots < 0 && cost > 0) cost += Math.abs(pl.slots);
+    if (pl.points < cost) return setHint(`移动需 ${cost} 点`); if (cmd.zone === "frontline") { if (state.frontline.length >= MAX_FRONT) return setHint("前线已满"); if (state.frontline.length && state.frontline[0].owner !== p) return setHint("前线被敌方占领"); } else if (pl.field.length >= MAX_FIELD) return setHint("支援阵线已满");  pl.points -= cost; if (f.zone === "field") pl.field.splice(f.idx, 1); else state.frontline.splice(f.idx, 1); if (cmd.zone === "frontline") state.frontline.push(f.u); else pl.field.push(f.u); if (f.u.type === "轰炸机") { f.u.def -= 1; if (f.u.def <= 0) { killUnit(f.u, cmd.zone); return; } } if (!["坦克", "战斗机"].includes(f.u.type)) f.u.fatigue = true; logMsg(`🚩 ${pName}【${f.u.type}】移至${cmd.zone === "frontline" ? "共享前线" : "支援阵线"}`);
+  }
+
+  else if (cmd.type === "attack") {
+    const fa = findUnit(cmd.att), fd = findUnit(cmd.dfn);
+    if (!fa || !fd || fa.owner !== p || fd.owner === p || fa.u.type === "总部" || fa.u.fatigue || fa.u.attacked) return setHint("无法发起攻击");
+    const opp = 1 - p;
+    const guardBlock = (zone, owner) => (zone === "field" ? state.players[owner].field : state.frontline.filter(u => u.owner === owner)).some(u => u.guard && canAttackType(fa.u.type, u.type));
+    if (fd.u.type === "总部") {
+      if (fa.u.type === "炮兵") return setHint("炮兵不可打总部");
+      if (AIR_UNITS.includes(fa.u.type) && fa.zone === "field") return setHint("飞机需进前线才可空袭总部");
+      if (state.players[opp].field.some(u => u.scout) || state.frontline.some(u => u.owner === opp && u.scout)) return setHint("需先清除敌方【侦察】");
+      if (["步兵", "坦克"].includes(fa.u.type) && state.frontline.some(u => u.owner === opp)) return setHint("敌方控制前线");
+      if (guardBlock("field", opp)) return setHint("需先击破敌方【守护】单位");
+    } else {
+      if (["炮兵", "战斗机", "轰炸机"].includes(fa.u.type) && fa.zone === "field" && fd.zone !== "frontline") return setHint("后排远程仅可打击前线");
+      if (["步兵", "坦克"].includes(fa.u.type) && fa.zone === "field" && fd.zone === "field" && state.frontline.some(u => u.owner === opp)) return setHint("前线有敌军阻挡");
+      if (!canAttackType(fa.u.type, fd.u.type)) return setHint(`${fa.u.type} 无法攻击 ${fd.u.type}`);
+      if (!fd.u.guard && guardBlock(fd.zone, opp)) return setHint("必须优先攻击【守护】目标");
+    }
+    let cost = 1 + (["坦克", "战斗机", "轰炸机"].includes(fa.u.type) ? 1 : 0) + (pl.slots < 0 ? Math.abs(pl.slots) : 0);
+    if (pl.points < cost) return setHint(`攻击需 ${cost} 点`); pl.points -= cost; fa.u.attacked = true; fa.u.fatigue = true; const dmg = fa.u.atk, retal = (["炮兵", "战斗机"].includes(fa.u.type) \vert{}\vert{} fd.u.type === "总部") ? 0 : fd.u.atk; fd.u.def -= dmg; fa.u.def -= retal; if (fa.u.type === "轰炸机") fa.u.def -= 1; logMsg(fd.u.type === "总部" ? `💥 ${pName}【${fa.u.type}】直击总部 -${dmg} HP` : `⚔️ ${pName}【${fa.u.type}】攻【${fd.u.type}】(${dmg}伤/受${retal}反)`); if (fd.u.def <= 0 && fd.u.type !== "总部") killUnit(fd.u, fd.zone); if (fa.u.def <= 0 && fa.u.type !== "总部") killUnit(fa.u, fa.zone); checkWin(); }  else if (cmd.type === "trade_pt_slot") { if (pl.points < 1) return; pl.points--; pl.slots++; logMsg(`🔄 ${pName} 点换槽 → ${pl.slots} 槽`); } else if (cmd.type === "trade_slot_pt") { pl.slots--; pl.points++; logMsg(`💣 ${pName} 炸槽换点 → ${pl.slots} 槽`); } else if (cmd.type === "end_turn") { advanceTurn(); } }  function killUnit(u, zone) { if (u.type === "总部") return; if (zone === "field") state.players[u.owner].field = state.players[u.owner].field.filter(x => x.uid !== u.uid); else state.frontline = state.frontline.filter(x => x.uid !== u.uid); if (u.type === "轰炸机" && zone === "field" && u.atk > 0) { state.players[u.owner].troops += u.atk; logMsg(`☠️ 轰炸机后排坠毁，返还 ${u.atk} 兵力`);
+  }
+}
+
+function checkWin() {
+  if (state.players[0].field[0].def <= 0 || state.players[1].field[0].def <= 0) state.phase = "ended";
+}
+
+function advanceTurn() {
+  state.turns++;
+  state.active = 1 - state.active;
+  const nxt = state.active, pl = state.players[nxt];
+  if (pl.slots > 0 && pl.points < pl.slots) pl.points = pl.slots;
+  pl.field.forEach(u => { if (u.type !== "总部") { u.fatigue = false; u.attacked = false; } });
+  state.frontline.forEach(u => { if (u.owner === nxt) { u.fatigue = false; u.attacked = false; } });
+  if (state.frontline.length && state.frontline[0].owner !== nxt) {
+    const md = calcMorale();
+    if (md > 0) { state.players[nxt].field[0].def -= md; logMsg(`⚠️ 前线士气伤害：${state.names[nxt]} -${md} HP`); }
+  }
+  if (pl.troops <= 0 && (pl.field.some(u => u.type !== "总部") || state.frontline.some(u => u.owner === nxt))) {
+    state.players[nxt].field[0].def -= 2; logMsg(`⚠️ 兵力枯竭，总部 -2 HP`);
+  }
+  checkWin();
+  if (state.phase === "combat") {
+    logMsg(`${state.names[nxt]} 回合 (点:${pl.points} / 槽:${pl.slots})`); if (gameMode === "local") { myRole = nxt; passPending = true; } } }  function surrenderGame() { if (!confirm("确定投降吗？")) return; const loser = gameMode === "local" ? state.active : myRole; state.players[loser].field[0].def = 0; state.phase = "ended"; logMsg(`🏳️ ${state.names[loser]} 投降`);
+  if (gameMode === "host" && dc && dc.readyState === "open") dc.send(JSON.stringify({ type: "sync", state }));
+  render();
+}
+
+function runAi() {
+  if (state.phase !== "combat" || state.active !== 1) return;
+  const pl = state.players[1], d = profile.diff;
+  if (pl.slots < 5 && pl.points >= 2 && Math.random() < (d === "easy" ? 0.4 : 0.75)) applyCmd(1, { type: "trade_pt_slot" });
+  if (pl.field.length < MAX_FIELD && pl.points >= 1) {
+    if (pl.slots >= 11 && pl.points >= 4 && pl.troops >= 4) applyCmd(1, { type: "deploy", uType: Math.random() < 0.5 ? "战斗机" : "轰炸机", initAtk: 4, initDef: 2 });
+    else if (pl.slots >= 9 && pl.points >= 2) applyCmd(1, { type: "deploy", uType: "坦克" });
+    else if (pl.slots >= 5 && pl.points >= 1) applyCmd(1, { type: "deploy", uType: "炮兵" });
+    else applyCmd(1, { type: "deploy", uType: "步兵", supply: pl.points >= 2 && Math.random() < 0.3 });
+  }
+  const infs = pl.field.filter(u => u.type === "步兵" && !u.supply);
+  if (infs.length >= 2) applyCmd(1, { type: "merge", src: infs[0].uid, dst: infs[1].uid });
+  const cands = pl.field.filter(u => !["总部", "战斗机", "轰炸机"].includes(u.type) && u.atk < 6);
+  if (cands.length && pl.troops >= 3) applyCmd(1, { type: "buff", uid: cands[0].uid, atk: Math.min(d === "hard" ? 5 : 3, pl.troops), def: pl.points >= 2 ? 1 : 0 });
+  [...pl.field].forEach(u => {
+    if (u.type !== "总部" && !u.fatigue && u.atk > 0 && state.frontline.length < MAX_FRONT && (!state.frontline.length || state.frontline[0].owner === 1)) {
+      applyCmd(1, { type: "move", uid: u.uid, zone: "frontline" });
+    }
+  });
+  [...state.frontline.filter(u => u.owner === 1 && !u.fatigue && !u.attacked && u.atk > 0), ...pl.field.filter(u => u.type !== "总部" && !u.fatigue && !u.attacked && u.atk > 0)].forEach(u => {
+    if (state.phase !== "combat") return;
+    for (let tgt of [...state.frontline.filter(e => e.owner === 0), ...state.players[0].field]) {
+      let b = state.players[1].points;
+      applyCmd(1, { type: "attack", att: u.uid, dfn: tgt.uid });
+      if (state.players[1].points < b) break;
+    }
+  });
+  if (state.phase === "combat") advanceTurn();
+  render();
+}
+
+// ==================== 拖拽弧形箭头 ====================
+function setHint(t) { document.getElementById("lbl-hint").textContent = t || ""; }
+function drawArrow(x1, y1, x2, y2, colorKey) {
+  const path = document.getElementById("arrow-path");
+  const dist = Math.hypot(x2 - x1, y2 - y1);
+  if (dist < 16) { path.style.display = "none"; return; }
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const bend = Math.min(40, dist * 0.15) * (x2 >= x1 ? 1 : -1);
+  const cx = mx + (-(y2 - y1) / dist) * bend, cy = my + ((x2 - x1) / dist) * bend;
+  const colMap = { warn: "#fbbf24", danger: "#f87171", mp: "#60a5fa", hp: "#34d399" };
+  path.setAttribute("d", `M ${x1}${y1} Q ${cx}${cy} ${x2}${y2}`);
+  path.setAttribute("stroke", colMap[colorKey] || "#fbbf24");
+  path.setAttribute("marker-end", `url(#arrowhead-${colorKey \vert{}\vert{} "warn"})`); path.style.display = "block"; } function hideArrow() { document.getElementById("arrow-path").style.display = "none"; document.getElementById("drag-tooltip").style.display = "none"; document.querySelectorAll(".drop-valid,.drop-attack,.drag-over").forEach(el => el.classList.remove("drop-valid", "drop-attack", "drag-over")); }  window.addEventListener("pointermove", e => { if (!drag) return; const tip = document.getElementById("drag-tooltip"); tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; tip.style.display = "block"; document.querySelectorAll(".drop-valid,.drop-attack,.drag-over").forEach(el => el.classList.remove("drop-valid", "drop-attack", "drag-over")); const elUnder = document.elementFromPoint(e.clientX, e.clientY);  if (drag.mode === "hand") { const inZone = elUnder && (elUnder.closest("#my-box") \vert{}\vert{} elUnder.closest("#front-box")); if (inZone) { elUnder.closest(".panel").querySelector(".zone-box").classList.add("drag-over"); tip.textContent = AIR_UNITS.includes(drag.uType) ? `松开配置【${drag.uType}】攻防数值` : `松开部署【${drag.uType}】`; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "hp"); } else { tip.textContent = `拖至我方阵线或点击部署【${drag.uType}】`;
+      drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "warn");
+    }
+    return;
+  }
+
+  const cardEl = elUnder ? elUnder.closest(".unit-card") : null;
+  if (cardEl && Number(cardEl.dataset.uid) !== drag.uid) {
+    const tgtUid = Number(cardEl.dataset.uid);
+    const fSrc = findUnit(drag.uid), fTgt = findUnit(tgtUid);
+    const r = cardEl.getBoundingClientRect();
+    if (fTgt.owner === myRole) {
+      cardEl.classList.add("drop-valid");
+      if (fSrc.u.type === "步兵" && fTgt.u.type === "步兵") {
+        tip.textContent = (fSrc.u.supply || fTgt.u.supply) ? "❌ 补给步兵不可融合" : `🪖 融合步兵 → ${fSrc.u.atk + fTgt.u.atk}/${fSrc.u.def + fTgt.u.def}${(!fSrc.u.fatigue \vert{}\vert{} !fTgt.u.fatigue) ? " (无视疲劳)" : ""}`; } else tip.textContent = "仅同阵线非补给步兵可融合"; drawArrow(drag.sx, drag.sy, r.left + r.width / 2, r.top + r.height / 2, "warn"); } else { cardEl.classList.add("drop-attack"); tip.textContent = `⚔️ 攻击【${fTgt.u.type}】`;
+      drawArrow(drag.sx, drag.sy, r.left + r.width / 2, r.top + r.height / 2, "danger");
+    }
+    return;
+  }
+  if (elUnder && elUnder.closest("#front-box")) { document.getElementById("front-field").classList.add("drag-over"); tip.textContent = "🚩 推进至共享前线"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "mp"); }
+  else if (elUnder && elUnder.closest("#my-box")) { document.getElementById("my-field").classList.add("drag-over"); tip.textContent = "🚩 撤回至支援阵线"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "mp"); }
+  else { tip.textContent = "拖向敌方目标攻击或阵线移动"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "warn"); }
+});
+
+window.addEventListener("pointerup", e => {
+  if (!drag) return;
+  const cur = drag; drag = null; hideArrow();
+  const dist = Math.hypot(e.clientX - cur.sx, e.clientY - cur.sy);
+  const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+  if (cur.mode === "hand") {
+    const inZone = elUnder && (elUnder.closest("#my-box") || elUnder.closest("#front-box"));
+    if (inZone || (cur.sy - e.clientY) > 40 || dist < 24) {
+      if (AIR_UNITS.includes(cur.uType)) openAirModal(cur.uType);
+      else dispatchCmd({ type: "deploy", uType: cur.uType, scout: opts.scout, supply: opts.supply, guard: opts.guard });
+    }
+    return;
+  }
+  const cardEl = elUnder ? elUnder.closest(".unit-card") : null;
+  if (cardEl && Number(cardEl.dataset.uid) !== cur.uid) {
+    const tgtUid = Number(cardEl.dataset.uid), fTgt = findUnit(tgtUid);
+    if (fTgt.owner === myRole) dispatchCmd({ type: "merge", src: cur.uid, dst: tgtUid });
+    else dispatchCmd({ type: "attack", att: cur.uid, dfn: tgtUid });
+    return;
+  }
+  if (elUnder && elUnder.closest("#front-box")) dispatchCmd({ type: "move", uid: cur.uid, zone: "frontline" });
+  else if (elUnder && elUnder.closest("#my-box")) dispatchCmd({ type: "move", uid: cur.uid, zone: "field" });
+});
+
+// ==================== 弹窗 ====================
+function closeModal() { document.getElementById("modal-mask").style.display = "none"; }
+function openAirModal(uType) {
+  const pl = state.players[myRole], maxDef = Math.max(1, pl.points - 1);
+  if (pl.points < 2) return setHint("部署飞机至少需 2 点指挥点");
+  document.getElementById("modal-box").innerHTML = `
+    <h3>${UNIT_SPECS[uType].icon} 预设【${uType}】初始攻防</h3>
+    <div class="field-grp"><label style="color:var(--danger)">初始攻击力 (1兵力=1攻 · 可用 ${pl.troops}):</label><input type="number" id="in-air-atk" min="0" max="${pl.troops}" value="${Math.min(4, pl.troops)}"></div>
+    <div class="field-grp"><label style="color:var(--mp)">初始防御力 (1点=1防 + 1部署费 · 上限 ${maxDef}):</label><input type="number" id="in-air-def" min="1" max="${maxDef}" value="${Math.min(2, maxDef)}"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="btn" onclick="closeModal()">取消</button><button class="btn" style="background:var(--hp);color:var(--bg-main)" onclick="confirmAir('${uType}')">确认部署</button></div>`;
+  document.getElementById("modal-mask").style.display = "flex";
+}
+function confirmAir(uType) {
+  const a = Number(document.getElementById("in-air-atk").value) || 0, d = Number(document.getElementById("in-air-def").value) || 1;
+  closeModal(); dispatchCmd({ type: "deploy", uType, initAtk: a, initDef: d });
+}
+function openBuffModal(uid) {
+  const f = findUnit(uid), pl = state.players[myRole];
+  if (!f || f.owner !== myRole || ["总部", "战斗机", "轰炸机"].includes(f.u.type)) return setHint("总部与飞机不可贴膜强化");
+  document.getElementById("modal-box").innerHTML = `
+    <h3>✨ 强化【${f.u.type}】(${f.u.atk}/${f.u.def})</h3>
+    <div class="field-grp"><label style="color:var(--danger)">加攻 (可用兵力 ${pl.troops}):</label><input type="number" id="in-b-atk" min="0" max="${pl.troops}" value="2"></div>
+    <div class="field-grp"><label style="color:var(--mp)">加防 (可用指挥点 ${pl.points}):</label><input type="number" id="in-b-def" min="0" max="${pl.points}" value="0"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="btn" onclick="closeModal()">取消</button><button class="btn" style="background:var(--warn);color:var(--bg-main)" onclick="confirmBuff(${uid})">执行</button></div>`;
+  document.getElementById("modal-mask").style.display = "flex";
+}
+function confirmBuff(uid) {
+  const a = Number(document.getElementById("in-b-atk").value) || 0, d = Number(document.getElementById("in-b-def").value) || 0;
+  closeModal(); dispatchCmd({ type: "buff", uid, atk: a, def: d });
+}
+function openNavyModal(uid) {
+  const f = findUnit(uid), pl = state.players[myRole];
+  if (!f || f.owner === myRole || f.u.type === "总部") return setHint("海军仅可锁定敌方作战单位");
+  document.getElementById("modal-box").innerHTML = `
+    <h3>⚓ 锁定【${f.u.type}】(${f.u.atk}/${f.u.def})</h3>
+    <div class="field-grp"><label>投入指挥点 (可用 ${pl.points}):</label><input type="number" id="in-n-pts" min="1" max="${pl.points}" value="${Math.min(f.u.def, pl.points)}"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="btn" onclick="closeModal()">取消</button><button class="btn" style="background:var(--danger);color:var(--bg-main)" onclick="confirmNavy(${uid})">开火</button></div>`;
+  document.getElementById("modal-mask").style.display = "flex";
+}
+function confirmNavy(uid) {
+  const pts = Number(document.getElementById("in-n-pts").value) || 1;
+  closeModal(); dispatchCmd({ type: "navy", target: uid, pts });
+}
+function openHistory() {
+  document.getElementById("modal-box").innerHTML = `<h3>📜 战报记录</h3><div style="max-height:240px;overflow-y:auto;background:var(--bg-main);padding:10px;border-radius:4px;font-size:12px;line-height:1.6;">${state.logs.join("<br>")}</div><div style="text-align:right;margin-top:12px;"><button class="btn" onclick="closeModal()">关闭</button></div>`;
+  document.getElementById("modal-mask").style.display = "flex";
+}
+
+// ==================== 战场渲染 ====================
+function renderUnitCard(u) {
+  const isMine = u.owner === myRole, isHq = u.type === "总部", canAct = state.phase === "combat" && state.active === myRole && !passPending;
+  const ready = !isHq && isMine && canAct && !u.fatigue && !u.attacked;
+  let cls = "unit-card" + (isHq ? (isMine ? " hq-mine" : " hq-enemy") : (!isMine ? " enemy" : (ready ? " ready" : "")));
+  const icon = isHq ? "🏛️" : UNIT_SPECS[u.type].icon;
+  const stTxt = isHq ? "总部" : (u.fatigue ? "Zzz" : (u.attacked ? "已攻" : (isMine ? "就绪" : "敌军")));
+  const badges = [u.scout && "👁侦察", u.supply && "📦补给", u.guard && "🛡️守护"].filter(Boolean).join(" ");
+
+  const div = document.createElement("div");
+  div.className = cls; div.dataset.uid = u.uid;
+  div.innerHTML = `
+    <div class="u-top"><span>${icon}${u.type}</span><span style="color:${ready ? "var(--hp)" : "var(--dim)"}">${stTxt}</span></div>
+    <div class="u-mid">${isHq ? `<span style="color:${isMine ? "var(--hp)" : "var(--danger)"}">HP ${u.def}</span>` : `<span style="color:var(--danger)">${u.atk}</span> / <span style="color:var(--hp)">${u.def}</span>`}</div>
+    <div class="u-bot">${badges}</div>`;
+  div.addEventListener("pointerdown", () => {
+    if (!canAct) return;
+    if (pendingOrder === "buff") { pendingOrder = null; render(); openBuffModal(u.uid); return; }
+    if (pendingOrder === "navy") { pendingOrder = null; render(); openNavyModal(u.uid); return; }
+    if (!isMine || isHq) return;
+    const r = div.getBoundingClientRect();
+    drag = { mode: "unit", uid: u.uid, sx: r.left + r.width / 2, sy: r.top + r.height / 2 };
+  });
+  return div;
+}
+
+function render() {
+  const oppRole = 1 - myRole;
+  const pMe = state.players[myRole], pOpp = state.players[oppRole];
+  const canAct = state.phase === "combat" && state.active === myRole && !passPending;
+
+  document.getElementById("lbl-round").textContent = `第 ${Math.floor(state.turns / 2) + 1} 回合`; document.getElementById("lbl-turn").textContent = state.phase === "ended" ? "对局结束" : `行动方：${state.names[state.active]}`;
+
+  document.getElementById("lbl-opp-name").textContent = `${state.names[oppRole]} (敌方)`; document.getElementById("lbl-opp-stats").textContent = `HP ${Math.max(0, pOpp.field[0].def)}/${MAX_HP} \vert{} 点 ${pOpp.points} | 槽 ${pOpp.slots} \vert{} 兵力 ${pOpp.troops}`;
+  document.getElementById("opp-hp-bar").style.width = `${Math.max(0, pOpp.field[0].def / MAX_HP * 100)}\%`;  document.getElementById("lbl-my-name").textContent = `${state.names[myRole]} (我方)`;
+  document.getElementById("lbl-my-stats").textContent = `HP ${Math.max(0, pMe.field[0].def)}/${MAX_HP} | 点 ${pMe.points} \vert{} 槽 ${pMe.slots} | 兵力 ${pMe.troops}`; document.getElementById("my-hp-bar").style.width = `${Math.max(0, pMe.field[0].def / MAX_HP * 100)}%`;
+
+  document.getElementById("lbl-my-mp").textContent = pMe.points;
+  document.getElementById("lbl-my-slot").textContent = `槽: ${pMe.slots}`; document.getElementById("lbl-log").textContent = state.lastLog; setHint(pendingOrder === "buff" ? "✨ 点击要强化的己方单位" : (pendingOrder === "navy" ? "⚓ 点击要轰炸的敌方单位" : ""));  document.getElementById("btn-scout").className = "btn" + (opts.scout ? " active-scout" : ""); document.getElementById("btn-supply").className = "btn" + (opts.supply ? " active-supply" : ""); document.getElementById("btn-guard").className = "btn" + (opts.guard ? " active-guard" : "");  const oppF = document.getElementById("opp-field"); oppF.innerHTML = ""; pOpp.field.forEach(u => oppF.appendChild(renderUnitCard(u))); const myF = document.getElementById("my-field"); myF.innerHTML = ""; pMe.field.forEach(u => myF.appendChild(renderUnitCard(u))); const frF = document.getElementById("front-field"); frF.innerHTML = ""; state.frontline.forEach(u => frF.appendChild(renderUnitCard(u)));  const lblFr = document.getElementById("lbl-front-owner"); if (state.frontline.length) { const md = calcMorale(); lblFr.textContent = (state.frontline[0].owner === myRole ? "我方控制" : "敌方控制") + (md > 0 ? ` · 士气伤 -${md}` : "");
+    lblFr.style.color = state.frontline[0].owner === myRole ? "var(--mp)" : "var(--danger)";
+  } else { lblFr.textContent = "空置"; lblFr.style.color = "var(--dim)"; }
+
+  const handEl = document.getElementById("hand-cards"); handEl.innerHTML = "";
+  UNIT_ORDER.forEach(uType => {
+    const req = UNIT_SPECS[uType].slot;
+    const unlocked = (pMe.slots < 1 && uType === "步兵") || pMe.slots >= req;
+    const isAir = AIR_UNITS.includes(uType);
+    const useS = opts.scout && ["步兵", "坦克"].includes(uType);
+    const useG = opts.guard && ["步兵", "坦克"].includes(uType);
+    const useSup = opts.supply && uType === "步兵";
+    const cost = (isAir ? 2 : 1) + (useS ? 2 : 0) + (useSup ? 1 : 0) + (useG ? 1 : 0);
+    const ok = canAct && unlocked && pMe.points >= cost && pMe.field.length < MAX_FIELD;
+
+    const c = document.createElement("div");
+    c.className = "hand-card" + (ok ? "" : " disabled");
+    if (ok) c.style.borderColor = UNIT_SPECS[uType].color;
+    const tags = [useS && "侦察", useSup && "补给", useG && "守护"].filter(Boolean).join("+");
+    c.innerHTML = `
+      <div style="font-size:12px;font-weight:bold;">${UNIT_SPECS[uType].icon}${uType}</div>
+      <div style="font-size:11px;color:var(--mp);font-weight:bold;">${isAir ? `设值 · ${req}槽` : `${cost}点 · ${req}槽`}</div>
+      <div style="font-size:10px;color:${tags ? "var(--warn)" : "var(--dim)"};">${tags || (isAir ? "预设攻防" : "0/1")}</div>`;
+    if (ok) c.addEventListener("pointerdown", () => { pendingOrder = null; const r = c.getBoundingClientRect(); drag = { mode: "hand", uType, sx: r.left + r.width / 2, sy: r.top + r.height / 2 }; });
+    handEl.appendChild(c);
+  });
+
+  const buffOk = canAct && (pMe.troops > 0 || pMe.points > 0);
+  const bCard = document.createElement("div");
+  bCard.className = "hand-card" + (buffOk ? "" : " disabled") + (pendingOrder === "buff" ? " order-active" : "");
+  bCard.innerHTML = `<div style="font-size:12px;font-weight:bold;color:var(--warn)">✨贴膜</div><div style="font-size:11px;color:var(--sub)">加攻/防</div><div style="font-size:10px;color:var(--dim)">禁飞机</div>`;
+  if (buffOk) bCard.onclick = () => { pendingOrder = pendingOrder === "buff" ? null : "buff"; render(); };
+  handEl.appendChild(bCard);
+
+  const navyOk = canAct && pMe.slots >= NAVY_SLOT && pMe.points >= 1;
+  const nCard = document.createElement("div");
+  nCard.className = "hand-card" + (navyOk ? "" : " disabled") + (pendingOrder === "navy" ? " order-active" : "");
+  nCard.innerHTML = `<div style="font-size:12px;font-weight:bold;color:#38bdf8">⚓海军</div><div style="font-size:11px;color:var(--sub)">${NAVY_SLOT} 槽</div><div style="font-size:10px;color:var(--dim)">1点=1伤</div>`;
+  if (navyOk) nCard.onclick = () => { pendingOrder = pendingOrder === "navy" ? null : "navy"; render(); };
+  handEl.appendChild(nCard);
+
+  document.getElementById("btn-trade").disabled = !(canAct && pMe.points >= 1);
+  document.getElementById("btn-destroy").disabled = !canAct;
+  document.getElementById("btn-end").disabled = !canAct;
+  document.getElementById("btn-surrender").disabled = state.phase !== "combat";
+
+  const bottomBar = document.getElementById("bottom-bar"), overlay = document.getElementById("overlay-bar");
+  if (state.phase === "ended") {
+    const winIdx = state.players[0].field[0].def > 0 ? 0 : 1;
+    if (!statRecorded && (gameMode === "ai" || gameMode === "host" || gameMode === "join")) {
+      statRecorded = true;
+      const key = gameMode === "ai" ? "ai" : "online";
+      if (winIdx === myRole) profile.stats[key].w++; else profile.stats[key].l++;
+      saveProfile();
+    }
+    bottomBar.classList.add("hidden"); overlay.classList.remove("hidden");
+    overlay.innerHTML = `
+      <span style="font-size:16px;font-weight:bold;color:var(--warn)">${state.names[winIdx]} 获胜！</span>
+      ${gameMode !== "join" ? `<button class="btn" style="background:var(--hp);color:var(--bg-main);padding:8px 16px;" onclick="startGame('${gameMode}')">再来一局</button>` : ""}
+      <button class="btn" style="padding:8px 16px;" onclick="backToMenu()">返回菜单</button>`;
+  } else if (gameMode === "local" && passPending) {
+    bottomBar.classList.add("hidden"); overlay.classList.remove("hidden");
+    overlay.innerHTML = `<button class="btn" style="padding:12px 24px;font-size:14px;" onclick="passPending=false;render()">请交给【${state.names[state.active]}】· 点击继续</button>`;
+  } else {
+    overlay.classList.add("hidden"); bottomBar.classList.remove("hidden");
+  }
+}
+
+initMenu();
 </script>
 </body>
 </html>
