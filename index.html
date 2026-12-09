@@ -98,27 +98,27 @@
 
 <div id="menu-view">
   <div class="menu-header">
-    <div class="menu-title">随 机 技 能 对 决 · 战 争 前 线</div>
+    <div class="menu-title">战 争 前 线</div>
     <div class="menu-stats" id="menu-stats">训练 0胜0负 | 联机 0胜0负</div>
   </div>
 
   <div class="menu-body">
     <div class="menu-left">
-      <div class="sec-lbl">指挥官昵称</div>
+      <div class="sec-lbl">昵称</div>
       <input type="text" id="in-nick" class="input-box" maxlength="16" placeholder="输入昵称">
 
-      <div class="sec-lbl">AI 强度</div>
+      <div class="sec-lbl">强度</div>
       <div class="diff-row">
-        <button type="button" class="diff-btn" data-d="easy">轻松</button>
-        <button type="button" class="diff-btn active" data-d="normal">标准</button>
-        <button type="button" class="diff-btn" data-d="hard">高手</button>
+        <button type="button" class="diff-btn" data-d="easy">15-20</button>
+        <button type="button" class="diff-btn active" data-d="normal">10-15</button>
+        <button type="button" class="diff-btn" data-d="hard">1-10</button>
       </div>
 
-      <div class="sec-lbl" style="margin-top:4px;">作战模式</div>
-      <button type="button" class="mode-btn" id="btn-mode-ai">训练模式 (VS AI)</button>
-      <button type="button" class="mode-btn" id="btn-mode-local">本地双人同屏</button>
-      <button type="button" class="mode-btn" id="btn-mode-host">创建联机房间 (P2P)</button>
-      <button type="button" class="mode-btn" id="btn-mode-join">加入联机房间 (P2P)</button>
+      <div class="sec-lbl" style="margin-top:4px;">模式</div>
+      <button type="button" class="mode-btn" id="btn-mode-ai">训练模式</button>
+      <button type="button" class="mode-btn" id="btn-mode-local">本地模式</button>
+      <button type="button" class="mode-btn" id="btn-mode-host">联机模式 (P2P)</button>
+      <button type="button" class="mode-btn" id="btn-mode-join">加入联机 (P2P)</button>
     </div>
 
     <div class="menu-right">
@@ -189,8 +189,8 @@
 
     <div style="display:flex;flex-direction:column;gap:6px;">
       <div style="display:flex;gap:4px;">
-        <button type="button" class="btn" id="btn-trade" style="background:var(--mp);color:var(--bg-main)">点换槽</button>
-        <button type="button" class="btn" id="btn-destroy" style="background:#7f1d1d;color:#fca5a5">炸槽换点</button>
+        <button type="button" class="btn" id="btn-trade" style="background:var(--mp);color:var(--bg-main)">获得指挥槽</button>
+        <button type="button" class="btn" id="btn-destroy" style="background:#7f1d1d;color:#fca5a5">失去指挥槽</button>
       </div>
       <button type="button" class="btn" id="btn-end" style="background:var(--hp);color:var(--bg-main);padding:8px 16px;font-size:13px;">结束回合</button>
     </div>
@@ -300,7 +300,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (mode === "ai" && state.active === 1) setTimeout(runAi, 700);
   }
 
-  // 主菜单事件绑定
   document.getElementById("in-nick").value = profile.nick || "";
   document.getElementById("in-nick").addEventListener("change", saveNick);
   document.querySelectorAll(".diff-btn").forEach(btn => {
@@ -311,7 +310,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-mode-host").addEventListener("click", openP2PHost);
   document.getElementById("btn-mode-join").addEventListener("click", openP2PJoin);
 
-  // 战场顶部与底部控制按钮事件绑定
   document.getElementById("btn-history").addEventListener("click", openHistory);
   document.getElementById("btn-surrender").addEventListener("click", surrenderGame);
   document.getElementById("btn-back-menu").addEventListener("click", backToMenu);
@@ -334,7 +332,6 @@ document.addEventListener("DOMContentLoaded", () => {
     </div>
   `).join("");
 
-  // ==================== P2P 联机 ====================
   function closeModal() { document.getElementById("modal-mask").style.display = "none"; }
 
   function openP2PHost() {
@@ -420,7 +417,6 @@ document.addEventListener("DOMContentLoaded", () => {
     channel.onclose = () => { alert("联机已断开"); backToMenu(); };
   }
 
-  // ==================== 游戏规则引擎 ====================
   function logMsg(msg) {
     const r = Math.floor(state.turns / 2) + 1;
     state.lastLog = msg;
@@ -657,7 +653,6 @@ document.addEventListener("DOMContentLoaded", () => {
     render();
   }
 
-  // ==================== 拖拽弧形箭头 ====================
   function setHint(t) { document.getElementById("lbl-hint").textContent = t || ""; }
   function drawArrow(x1, y1, x2, y2, colorKey) {
     const svg = document.getElementById("arrow-svg"), path = document.getElementById("arrow-path");
@@ -686,7 +681,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const elUnder = document.elementFromPoint(e.clientX, e.clientY);
 
     if (drag.mode === "hand") {
-      // 仅当指针精确落在【我方支援阵线 #my-field】或【共享前线 #front-field】的卡片区内部时才高亮生效
       const zoneBox = elUnder ? elUnder.closest("#my-field, #front-field") : null;
       if (zoneBox) {
         zoneBox.classList.add("drag-over");
@@ -698,6 +692,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return;
     }
+
     const cardEl = elUnder ? elUnder.closest(".unit-card") : null;
     if (cardEl && Number(cardEl.dataset.uid) !== drag.uid) {
       const tgtUid = Number(cardEl.dataset.uid), fSrc = findUnit(drag.uid), fTgt = findUnit(tgtUid), r = cardEl.getBoundingClientRect();
@@ -714,17 +709,25 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return;
     }
-    if (elUnder && elUnder.closest("#front-box")) { document.getElementById("front-field").classList.add("drag-over"); tip.textContent = "🚩 推进至共享前线"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "mp"); }
-    else if (elUnder && elUnder.closest("#my-box")) { document.getElementById("my-field").classList.add("drag-over"); tip.textContent = "🚩 撤回至支援阵线"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "mp"); }
-    else { tip.textContent = "拖向敌方目标攻击或阵线移动"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "warn"); }
+    if (elUnder && elUnder.closest("#front-field")) { document.getElementById("front-field").classList.add("drag-over"); tip.textContent = "🚩 推进至共享前线"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "mp"); }
+    else if (elUnder && elUnder.closest("#my-field")) { document.getElementById("my-field").classList.add("drag-over"); tip.textContent = "🚩 撤回至支援阵线"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "mp"); }
+    else { tip.textContent = "拖向敌方目标攻击或阵线框移动"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "warn"); }
   });
 
   window.addEventListener("pointerup", e => {
     if (!drag) return;
     const cur = drag; drag = null; hideArrow();
-    const dist = Math.hypot(e.clientX - cur.sx, e.clientY - cur.sy);
     const elUnder = document.elementFromPoint(e.clientX, e.clientY);
-    記憶如一面濾鏡，把客觀的平庸重新上色，使它成為一生中最美的一夜。這種寫法，其實藏着一種清醒的悲哀：正因為成年後再也找不到那樣的人情，「我」才會把一齣乏味的戲、一捧清煮的豆，捧成生命裏最好的事物。也正因為「我」明知戲無聊、豆平淡，卻仍要說它最好，這份感慨才不是幼稚的懷舊，而是歷盡滄桑者對失落世界的鄭重追認。這句結語因此同時完成三件事：為全文作結、點明主題、把敘事者的現實處境（身在冷漠都市）隱隱透出，餘味悠長。 
+    if (cur.mode === "hand") {
+      const zoneBox = elUnder ? elUnder.closest("#my-field, #front-field") : null;
+      if (zoneBox) {
+        if (AIR_UNITS.includes(cur.uType)) openAirModal(cur.uType);
+        else dispatchCmd({ type: "deploy", uType: cur.uType, scout: opts.scout, supply: opts.supply, guard: opts.guard });
+      } else {
+        setHint("已取消部署（需拖入阵线框内松开）");
+      }
+      return;
+    }
     const cardEl = elUnder ? elUnder.closest(".unit-card") : null;
     if (cardEl && Number(cardEl.dataset.uid) !== cur.uid) {
       const tgtUid = Number(cardEl.dataset.uid), fTgt = findUnit(tgtUid);
@@ -732,11 +735,10 @@ document.addEventListener("DOMContentLoaded", () => {
       else dispatchCmd({ type: "attack", att: cur.uid, dfn: tgtUid });
       return;
     }
-    if (elUnder && elUnder.closest("#front-box")) dispatchCmd({ type: "move", uid: cur.uid, zone: "frontline" });
-    else if (elUnder && elUnder.closest("#my-box")) dispatchCmd({ type: "move", uid: cur.uid, zone: "field" });
+    if (elUnder && elUnder.closest("#front-field")) dispatchCmd({ type: "move", uid: cur.uid, zone: "frontline" });
+    else if (elUnder && elUnder.closest("#my-field")) dispatchCmd({ type: "move", uid: cur.uid, zone: "field" });
   });
 
-  // ==================== 弹窗 ====================
   function openAirModal(uType) {
     const pl = state.players[myRole], maxDef = Math.max(1, pl.points - 1);
     if (pl.points < 2) return setHint("部署飞机至少需 2 点指挥点");
@@ -790,7 +792,6 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("m-cancel").onclick = closeModal;
   }
 
-  // ==================== 战场渲染 ====================
   function renderUnitCard(u) {
     const isMine = u.owner === myRole, isHq = u.type === "总部", canAct = state.phase === "combat" && state.active === myRole && !passPending;
     const ready = !isHq && isMine && canAct && !u.fatigue && !u.attacked;
