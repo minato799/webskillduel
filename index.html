@@ -686,18 +686,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const elUnder = document.elementFromPoint(e.clientX, e.clientY);
 
     if (drag.mode === "hand") {
-      const inZone = elUnder && (elUnder.closest("#my-box") || elUnder.closest("#front-box"));
-      if (inZone) {
-        elUnder.closest(".panel").querySelector(".zone-box").classList.add("drag-over");
+      // 仅当指针精确落在【我方支援阵线 #my-field】或【共享前线 #front-field】的卡片区内部时才高亮生效
+      const zoneBox = elUnder ? elUnder.closest("#my-field, #front-field") : null;
+      if (zoneBox) {
+        zoneBox.classList.add("drag-over");
         tip.textContent = AIR_UNITS.includes(drag.uType) ? `松开配置【${drag.uType}】攻防数值` : `松开部署【${drag.uType}】`;
         drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "hp");
       } else {
-        tip.textContent = `拖至我方阵线或点击部署【${drag.uType}】`;
+        tip.textContent = `拖入我方支援阵线或共享前线框内以部署【${drag.uType}】`;
         drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "warn");
       }
       return;
     }
-
     const cardEl = elUnder ? elUnder.closest(".unit-card") : null;
     if (cardEl && Number(cardEl.dataset.uid) !== drag.uid) {
       const tgtUid = Number(cardEl.dataset.uid), fSrc = findUnit(drag.uid), fTgt = findUnit(tgtUid), r = cardEl.getBoundingClientRect();
@@ -724,14 +724,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const cur = drag; drag = null; hideArrow();
     const dist = Math.hypot(e.clientX - cur.sx, e.clientY - cur.sy);
     const elUnder = document.elementFromPoint(e.clientX, e.clientY);
-    if (cur.mode === "hand") {
-      const inZone = elUnder && (elUnder.closest("#my-box") || elUnder.closest("#front-box"));
-      if (inZone || (cur.sy - e.clientY) > 40 || dist < 24) {
-        if (AIR_UNITS.includes(cur.uType)) openAirModal(cur.uType);
-        else dispatchCmd({ type: "deploy", uType: cur.uType, scout: opts.scout, supply: opts.supply, guard: opts.guard });
-      }
-      return;
-    }
+    記憶如一面濾鏡，把客觀的平庸重新上色，使它成為一生中最美的一夜。這種寫法，其實藏着一種清醒的悲哀：正因為成年後再也找不到那樣的人情，「我」才會把一齣乏味的戲、一捧清煮的豆，捧成生命裏最好的事物。也正因為「我」明知戲無聊、豆平淡，卻仍要說它最好，這份感慨才不是幼稚的懷舊，而是歷盡滄桑者對失落世界的鄭重追認。這句結語因此同時完成三件事：為全文作結、點明主題、把敘事者的現實處境（身在冷漠都市）隱隱透出，餘味悠長。 
     const cardEl = elUnder ? elUnder.closest(".unit-card") : null;
     if (cardEl && Number(cardEl.dataset.uid) !== cur.uid) {
       const tgtUid = Number(cardEl.dataset.uid), fTgt = findUnit(tgtUid);
