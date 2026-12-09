@@ -16,19 +16,34 @@
   .hidden { display: none !important; }
 
   #menu-view { width: 1060px; max-width: 95vw; display: flex; flex-direction: column; gap: 14px; padding: 16px 0; position: relative; z-index: 10; }
-  .menu-header { display: flex; justify-content: space-between; align-items: center; }
+  .menu-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
   .menu-title { font-size: 24px; font-weight: bold; letter-spacing: 3px; }
+  .menu-right-top { display: flex; align-items: center; gap: 12px; }
   .menu-stats { font-size: 13px; font-weight: bold; color: var(--hp); }
   .menu-body { display: flex; gap: 18px; align-items: stretch; }
-  .menu-left { width: 290px; flex-shrink: 0; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-  .menu-right { flex: 1; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+  .menu-left { width: 300px; flex-shrink: 0; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 11px; }
+  .menu-right { flex: 1; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* 排位段位卡片 */
+  .rank-card {
+    background: var(--bg-elev); border: 1px solid var(--border-hi); border-radius: 6px; padding: 10px 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .rank-badge {
+    font-size: 16px; font-weight: bold; padding: 4px 10px; border-radius: 5px; background: var(--bg-main);
+  }
+  .rank-stars { font-size: 13px; color: var(--warn); font-weight: bold; margin-top: 3px; }
+  .rank-tier-tag { font-size: 11px; font-weight: bold; padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,0.06); }
+
   .sec-lbl { font-size: 12px; font-weight: bold; color: var(--sub); }
-  .input-box { width: 100%; background: var(--bg-elev); border: 1px solid var(--border-hi); color: var(--text); padding: 8px 10px; border-radius: 5px; font-size: 14px; font-weight: bold; text-align: center; }
+  .input-box { width: 100%; background: var(--bg-elev); border: 1px solid var(--border-hi); color: var(--text); padding: 7px 10px; border-radius: 5px; font-size: 14px; font-weight: bold; text-align: center; }
   .diff-row { display: flex; gap: 6px; }
   .diff-btn { flex: 1; padding: 6px 0; background: var(--bg-elev); color: var(--sub); border: 1px solid var(--border-hi); border-radius: 4px; font-size: 12px; font-weight: bold; cursor: pointer; }
   .diff-btn.active { background: var(--warn); color: var(--bg-main); border-color: var(--warn); }
-  .mode-btn { width: 100%; padding: 11px; background: var(--bg-elev); color: var(--text); border: 1px solid var(--border-hi); border-radius: 5px; font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.12s; }
+  .mode-btn { width: 100%; padding: 10px; background: var(--bg-elev); color: var(--text); border: 1px solid var(--border-hi); border-radius: 5px; font-size: 13px; font-weight: bold; cursor: pointer; transition: 0.12s; }
   .mode-btn:hover { background: var(--bg-card); border-color: var(--hp); }
+  .mode-btn.ranked-btn { border-color: var(--warn); color: var(--warn); background: #262216; }
+  .mode-btn.ranked-btn:hover { background: #332c19; }
 
   .codex-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; flex: 1; }
   .codex-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
@@ -87,51 +102,63 @@
   }
 
   .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; justify-content: center; align-items: center; z-index: 1001; }
-  .modal { background: var(--bg-panel); border: 1px solid var(--border-hi); border-radius: 8px; padding: 18px 22px; width: 380px; max-width: 92vw; }
+  .modal { background: var(--bg-panel); border: 1px solid var(--border-hi); border-radius: 8px; padding: 18px 22px; width: 420px; max-width: 92vw; }
   .modal h3 { margin-bottom: 12px; font-size: 15px; }
   .field-grp { background: var(--bg-elev); padding: 10px; border-radius: 5px; margin-bottom: 10px; }
   .field-grp label { display: block; font-size: 12px; margin-bottom: 5px; font-weight: bold; }
   .field-grp input, .field-grp textarea { width: 100%; background: var(--bg-main); border: 1px solid var(--border-hi); color: var(--text); padding: 6px 8px; font-size: 13px; font-weight: bold; border-radius: 4px; }
+  .ladder-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .ladder-row:last-child { border-bottom: none; }
 </style>
 </head>
 <body>
 
 <div id="menu-view">
-  <div class="menu-header">
-    <div class="menu-title">战 争 前 线</div>
-    <div class="menu-stats" id="menu-stats">训练 0胜0负 | 联机 0胜0负</div>
+ <div class="menu-header">
+    <div class="menu-title">随 机 技 能 对 决 · 战 争 前 线</div>
+    <div class="menu-right-top">
+      <div class="menu-stats" id="menu-stats">训练 0胜0负 | 排位 0胜0负</div>
+      <button type="button" class="btn" id="btn-ladder" style="border-color:var(--warn);color:var(--warn);">🏆 天梯排位榜</button>
+    </div>
   </div>
 
   <div class="menu-body">
     <div class="menu-left">
-      <div class="sec-lbl">昵称</div>
-      <input type="text" id="in-nick" class="input-box" maxlength="16" placeholder="输入昵称">
-
-      <div class="sec-lbl">强度</div>
-      <div class="diff-row">
-        <button type="button" class="diff-btn" data-d="easy">15-20</button>
-        <button type="button" class="diff-btn active" data-d="normal">10-15</button>
-        <button type="button" class="diff-btn" data-d="hard">1-10</button>
+      <div class="rank-card" id="rank-card-box">
+        <div>
+          <div style="font-size:11px;color:var(--sub);">当前排位段位（1级最高）</div>
+          <div class="rank-stars" id="lbl-rank-stars">☆☆☆ (0/3星)</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="rank-badge" id="lbl-rank-num">20 级</div>
+          <div class="rank-tier-tag" id="lbl-rank-tier" style="margin-top:4px;display:inline-block;">16-20阶 · 新兵营</div>
+        </div>
       </div>
 
-      <div class="sec-lbl" style="margin-top:4px;">模式</div>
-      <button type="button" class="mode-btn" id="btn-mode-ai">训练模式</button>
-      <button type="button" class="mode-btn" id="btn-mode-local">本地模式</button>
-      <button type="button" class="mode-btn" id="btn-mode-host">联机模式 (P2P)</button>
-      <button type="button" class="mode-btn" id="btn-mode-join">加入联机 (P2P)</button>
-    </div>
+      <div class="sec-lbl">指挥官昵称</div>
+      <input type="text" id="in-nick" class="input-box" maxlength="16" placeholder="输入昵称">
 
-    <div class="menu-right">
-      <div class="sec-lbl" style="font-size:14px;">兵种图鉴</div>
-      <div class="codex-grid" id="codex-grid"></div>
-    </div>
-  </div>
-</div>
+      <div class="sec-lbl">AI 强度</div>
+      <div class="diff-row">
+        <button type="button" class="diff-btn" data-d="easy">轻松</button>
+        <button type="button" class="diff-btn active" data-d="normal">标准</button>
+        <button type="button" class="diff-btn" data-d="hard">高手</button>
+      </div>
 
+      <div class="sec-lbl" style="margin-top:2px;">作战模式</div>
+      <button type="button" class="mode-btn ranked-btn" id="btn-mode-match">⚡ 排位自动匹配 (搜寻同段位对手)</button>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="mode-btn" id="btn-mode-rank-host" style="flex:1;font-size:12px;">建房 (好友排位)</button>
+        <button type="button" class="mode-btn" id="btn-mode-rank-join" style="flex:1;font-size:12px;">加入 (好友排位)</button>
+      </div>
+      <button type="button" class="mode-btn" id="btn-mode-ai">训练模式 (VS AI)</button>
+      <button type="button" class="mode-btn" id="btn-mode-local">本地双人同屏</button>
+    </div>
 <div id="arena-view" class="hidden">
   <div class="panel row-between">
     <div>
       <span id="lbl-round" style="font-weight:bold;">第 1 回合</span>
+      <span id="lbl-mode-badge" style="font-size:12px;font-weight:bold;color:var(--warn);margin-left:10px;"></span>
       <span id="lbl-turn" style="color:var(--mp);font-weight:bold;margin-left:14px;">我方先攻</span>
     </div>
     <div style="display:flex;gap:8px;">
@@ -189,8 +216,8 @@
 
     <div style="display:flex;flex-direction:column;gap:6px;">
       <div style="display:flex;gap:4px;">
-        <button type="button" class="btn" id="btn-trade" style="background:var(--mp);color:var(--bg-main)">获得指挥槽</button>
-        <button type="button" class="btn" id="btn-destroy" style="background:#7f1d1d;color:#fca5a5">失去指挥槽</button>
+        <button type="button" class="btn" id="btn-trade" style="background:var(--mp);color:var(--bg-main)">点换槽</button>
+        <button type="button" class="btn" id="btn-destroy" style="background:#7f1d1d;color:#fca5a5">炸槽换点</button>
       </div>
       <button type="button" class="btn" id="btn-end" style="background:var(--hp);color:var(--bg-main);padding:8px 16px;font-size:13px;">结束回合</button>
     </div>
@@ -216,6 +243,10 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+  // 可选云端天梯配置（填入你的 Supabase URL 与 Key 即可启用全服实时榜单，留空则自动使用本地排位存档）
+  const SUPABASE_URL = "";
+  const SUPABASE_KEY = "";
+
   const MAX_HP = 20, START_TROOPS = 50, MAX_FIELD = 6, MAX_FRONT = 5, NAVY_SLOT = 10;
   const BOT_NAMES = ["里奥", "伊凡", "查理", "诺亚", "卢卡", "玛雅", "里昂", "佐娅"];
   const UNIT_SPECS = {
@@ -228,17 +259,93 @@ document.addEventListener("DOMContentLoaded", () => {
   const UNIT_ORDER = ["步兵", "炮兵", "坦克", "战斗机", "轰炸机"];
   const AIR_UNITS = ["战斗机", "轰炸机"];
 
-  let profile = { nick: "", diff: "normal", stats: { ai: { w: 0, l: 0 }, online: { w: 0, l: 0 } } };
+  // ==================== 20级倒序段位系统（1-5, 6-10, 11-15, 16-20，越小越高） ====================
+  function getTierMeta(rank) {
+    const r = Math.max(1, Math.min(20, Number(rank) || 20));
+    if (r <= 5) return { tier: "1-5阶 · 巅峰统帅", maxStars: 5, color: "#f87171", shield: false, streakBonus: false };
+    if (r <= 10) return { tier: "6-10阶 · 战术大师", maxStars: 4, color: "#a78bfa", shield: false, streakBonus: true };
+    if (r <= 15) return { tier: "11-15阶 · 钢铁先锋", maxStars: 3, color: "#60a5fa", shield: false, streakBonus: true };
+    return { tier: "16-20阶 · 新兵营", maxStars: 3, color: "#34d399", shield: true, streakBonus: true };
+  }
+
+  function applyRankMatchResult(rankObj, isWin) {
+    let { rank, stars, streak } = rankObj;
+    const oldRank = rank, oldStars = stars;
+    const meta = getTierMeta(rank);
+
+    if (isWin) {
+      streak = (streak || 0) + 1;
+      const gain = (meta.streakBonus && streak >= 3) ? 2 : 1;
+      stars += gain;
+      while (rank > 1 && stars > getTierMeta(rank).maxStars) {
+        stars -= getTierMeta(rank).maxStars;
+        rank -= 1;
+      }
+      const note = rank < oldRank
+        ? `晋升至 ${rank} 级 ${stars} 星！`
+        : `+${gain} 星 (${rank} 级 ${stars} 星)${gain > 1 ? " · 连胜奖励" : ""}`;
+      return { rank, stars, streak, note };
+    } else {
+      streak = 0;
+      if (meta.shield) {
+        return { rank, stars, streak, note: `${rank} 级保级保护（16-20阶不掉星）` };
+      }
+      if (stars > 0) {
+        stars -= 1;
+        return { rank, stars, streak, note: `-1 星 (${rank} 级 ${stars} 星)` };
+      } else if (rank < 20) {
+        rank += 1;
+        stars = Math.max(0, getTierMeta(rank).maxStars - 1);
+        return { rank, stars, streak, note: `降级至 ${rank} 级 ${stars} 星` };
+      }
+      return { rank, stars: 0, streak: 0, note: "20 级 0 星" };
+    }
+  }
+
+  let profile = {
+    uid: "cmd_" + Math.random().toString(36).slice(2, 10),
+    nick: "",
+    diff: "normal",
+    ranked: { rank: 20, stars: 0, streak: 0 },
+    stats: { ai: { w: 0, l: 0 }, online: { w: 0, l: 0 } }
+  };
   try {
     const raw = JSON.parse(localStorage.getItem("warfront_profile") || "null");
-    if (raw && raw.stats) profile = raw;
+    if (raw && raw.stats) {
+      profile = { ...profile, ...raw };
+      if (!profile.ranked) profile.ranked = { rank: 20, stars: 0, streak: 0 };
+      if (!profile.uid) profile.uid = "cmd_" + Math.random().toString(36).slice(2, 10);
+    }
   } catch (e) {}
 
   function saveProfile() {
     try { localStorage.setItem("warfront_profile", JSON.stringify(profile)); } catch (e) {}
   }
 
-  let gameMode = "ai", myRole = 0, passPending = false, statRecorded = false;
+  async function syncRankToCloud() {
+    if (!SUPABASE_URL || !SUPABASE_KEY) return;
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/ladder`, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "resolution=merge-duplicates"
+        },
+        body: JSON.stringify({
+          id: profile.uid,
+          nickname: profile.nick || "无名指挥官",
+          rank: profile.ranked.rank,
+          stars: profile.ranked.stars,
+          wins: profile.stats.online.w,
+          losses: profile.stats.online.l
+        })
+      });
+    } catch (e) {}
+  }
+
+  let gameMode = "ai", isRankedMatch = false, myRole = 0, passPending = false, statRecorded = false, rankResultNote = "";
   let state = {}, opts = { scout: false, supply: false, guard: false };
   let pendingOrder = null, drag = null, pc = null, dc = null;
 
@@ -248,9 +355,29 @@ document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(".diff-btn").forEach(b => b.classList.toggle("active", b.dataset.d === d));
   }
 
-  function updateStatsLabel() {
+  function updateMenuRankAndStats() {
     const s = profile.stats;
-    document.getElementById("menu-stats").textContent = `训练 ${s.ai.w}胜${s.ai.l}负  |  联机 ${s.online.w}胜${s.online.l}负`;
+    document.getElementById("menu-stats").textContent = `训练 ${s.ai.w}胜${s.ai.l}负  |  排位 ${s.online.w}胜${s.online.l}负`;
+
+    const rk = profile.ranked;
+    const meta = getTierMeta(rk.rank);
+    const numEl = document.getElementById("lbl-rank-num");
+    const tierEl = document.getElementById("lbl-rank-tier");
+    const starsEl = document.getElementById("lbl-rank-stars");
+
+    numEl.textContent = `${rk.rank} 级`;
+    numEl.style.color = meta.color;
+    tierEl.textContent = meta.tier;
+    tierEl.style.color = meta.color;
+    document.getElementById("rank-card-box").style.borderColor = meta.color;
+
+    if (rk.rank === 1 && rk.stars > meta.maxStars) {
+      starsEl.textContent = `★ × ${rk.stars} (巅峰传说)`;
+    } else {
+      const filled = "★".repeat(Math.min(rk.stars, meta.maxStars));
+      const empty = "☆".repeat(Math.max(0, meta.maxStars - rk.stars));
+      starsEl.textContent = `${filled}${empty} (${rk.stars}/${meta.maxStars}星)`;
+    }
   }
 
   function saveNick() {
@@ -262,24 +389,29 @@ document.addEventListener("DOMContentLoaded", () => {
     if (pc) { try { pc.close(); } catch (e) {} pc = null; dc = null; }
     document.getElementById("arena-view").classList.add("hidden");
     document.getElementById("menu-view").classList.remove("hidden");
-    updateStatsLabel();
+    updateMenuRankAndStats();
   }
 
-  function startGame(mode, p0Name, p1Name) {
+  function startGame(mode, p0Name, p1Name, ranked = false) {
     saveNick();
     gameMode = mode;
+    isRankedMatch = ranked;
     myRole = 0;
     passPending = false;
     statRecorded = false;
+    rankResultNote = "";
     pendingOrder = null;
+
     const nick = profile.nick || "指挥官";
-    const n0 = p0Name || (mode === "local" ? "玩家 1" : nick);
+    const myRankTag = ranked ? `[${profile.ranked.rank}级] ` : "";
+    const n0 = p0Name || (mode === "local" ? "玩家 1" : `${myRankTag}${nick}`);
     const n1 = p1Name || (mode === "local" ? "玩家 2" : BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)]);
 
     let uid = 1;
     const first = Math.random() < 0.5 ? 0 : 1;
     state = {
       phase: "combat",
+      ranked,
       turns: 0,
       active: first,
       names: [n0, n1],
@@ -305,10 +437,11 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".diff-btn").forEach(btn => {
     btn.addEventListener("click", () => setDiff(btn.dataset.d, true));
   });
-  document.getElementById("btn-mode-ai").addEventListener("click", () => startGame("ai"));
-  document.getElementById("btn-mode-local").addEventListener("click", () => startGame("local"));
-  document.getElementById("btn-mode-host").addEventListener("click", openP2PHost);
-  document.getElementById("btn-mode-join").addEventListener("click", openP2PJoin);
+  document.getElementById("btn-ladder").addEventListener("click", openLadderModal);
+  document.getElementById("btn-mode-rank-host").addEventListener("click", () => openP2PHost(true));
+  document.getElementById("btn-mode-rank-join").addEventListener("click", () => openP2PJoin(true));
+  document.getElementById("btn-mode-ai").addEventListener("click", () => startGame("ai", null, null, false));
+  document.getElementById("btn-mode-local").addEventListener("click", () => startGame("local", null, null, false));
 
   document.getElementById("btn-history").addEventListener("click", openHistory);
   document.getElementById("btn-surrender").addEventListener("click", surrenderGame);
@@ -319,9 +452,21 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-trade").addEventListener("click", () => dispatchCmd({ type: "trade_pt_slot" }));
   document.getElementById("btn-destroy").addEventListener("click", () => dispatchCmd({ type: "trade_slot_pt" }));
   document.getElementById("btn-end").addEventListener("click", () => dispatchCmd({ type: "end_turn" }));
+// 昵称与 AI 难度按钮
+  document.getElementById("in-nick").addEventListener("change", saveNick);
+  document.querySelectorAll(".diff-btn").forEach(btn => {
+    btn.addEventListener("click", () => setDiff(btn.dataset.d, true));
+  });
 
+  // 排行榜与各大模式入口按钮
+  document.getElementById("btn-ladder").addEventListener("click", openLadderModal);
+  document.getElementById("btn-mode-match").addEventListener("click", startAutoMatchmaking);
+  document.getElementById("btn-mode-rank-host").addEventListener("click", () => openP2PHost(true));
+  document.getElementById("btn-mode-rank-join").addEventListener("click", () => openP2PJoin(true));
+  document.getElementById("btn-mode-ai").addEventListener("click", () => startGame("ai", null, null, false));
+  document.getElementById("btn-mode-local").addEventListener("click", () => startGame("local", null, null, false));
   setDiff(profile.diff || "normal", false);
-  updateStatsLabel();
+  updateMenuRankAndStats();
   const codexList = UNIT_ORDER.map(k => ({ name: k, ...UNIT_SPECS[k] })).concat([
     { name: "海军轰炸", slot: NAVY_SLOT, icon: "⚓", color: "#38bdf8", desc: "10槽解锁 · 每耗1点对敌方单位造成1伤（不可打总部）" }
   ]);
@@ -334,13 +479,57 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function closeModal() { document.getElementById("modal-mask").style.display = "none"; }
 
-  function openP2PHost() {
+  async function openLadderModal() {
+    const box = document.getElementById("modal-box");
+    const rk = profile.ranked;
+    const meta = getTierMeta(rk.rank);
+    box.innerHTML = `
+      <h3>🏆 天梯排位榜（1级最高 ～ 20级最低）</h3>
+      <div class="field-grp" style="font-size:12px;line-height:1.6;">
+        <div><b>段位划分：</b><span style="color:#f87171">1-5级</span> · <span style="color:#a78bfa">6-10级</span> · <span style="color:#60a5fa">11-15级</span> · <span style="color:#34d399">16-20级(新手保级)</span></div>
+        <div><b>我的战绩：</b><span style="color:${meta.color};font-weight:bold;">${rk.rank} 级 ${rk.stars} 星</span>（排位 ${profile.stats.online.w}胜 ${profile.stats.online.l}负）</div>
+      </div>
+      <div id="ladder-list" style="max-height:240px;overflow-y:auto;background:var(--bg-main);border-radius:5px;border:1px solid var(--border);">
+        <div style="padding:14px;text-align:center;color:var(--sub);font-size:12px;">正在加载榜单...</div>
+      </div>
+      <div style="text-align:right;margin-top:12px;"><button type="button" class="btn" id="m-cancel">关闭</button></div>`;
+    document.getElementById("modal-mask").style.display = "flex";
+    document.getElementById("m-cancel").onclick = closeModal;
+
+    let rows = [];
+    if (SUPABASE_URL && SUPABASE_KEY) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/ladder?select=*&order=rank.asc,stars.desc&limit=20`, {
+          headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+        });
+        rows = await res.json();
+      } catch (e) {}
+    }
+    if (!Array.isArray(rows) || !rows.length) {
+      rows = [{
+        nickname: (profile.nick || "我方指挥官") + " (本地存档)",
+        rank: rk.rank,
+        stars: rk.stars,
+        wins: profile.stats.online.w,
+        losses: profile.stats.online.l
+      }];
+    }
+    document.getElementById("ladder-list").innerHTML = rows.map((r, i) => {
+      const m = getTierMeta(r.rank);
+      return `<div class="ladder-row">
+        <span><b>#${i + 1}</b> ${r.nickname}</span>
+        <span><b style="color:${m.color}">${r.rank}级</b> · ${r.stars}★ (${r.wins}胜${r.losses}负)</span>
+      </div>`;
+    }).join("");
+  }
+
+  function openP2PHost(ranked) {
     saveNick();
     const box = document.getElementById("modal-box");
     box.innerHTML = `
-      <h3>创建联机房间 (WebRTC P2P)</h3>
-      <div class="field-grp"><label>1. 将下方邀请码复制发给好友：</label><textarea id="p2p-offer" rows="3" readonly>生成中...</textarea></div>
-      <div class="field-grp"><label>2. 粘贴好友发回的应答码并连接：</label><textarea id="p2p-answer" rows="3" placeholder="在此粘贴好友的应答码"></textarea></div>
+      <h3>⚔️ 创建排位房间 (${profile.ranked.rank}级 ${profile.ranked.stars}星)</h3>
+      <div class="field-grp"><label>1. 将下方邀请码复制发给对手：</label><textarea id="p2p-offer" rows="3" readonly>生成中...</textarea></div>
+      <div class="field-grp"><label>2. 粘贴对手发回的应答码并连接：</label><textarea id="p2p-answer" rows="3" placeholder="在此粘贴对手的应答码"></textarea></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;">
         <button type="button" class="btn" id="m-cancel">取消</button>
         <button type="button" class="btn" id="m-ok" style="background:var(--hp);color:var(--bg-main)">建立连接</button>
@@ -356,7 +545,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
     dc = pc.createDataChannel("warfront");
-    setupDataChannel(dc, true);
+    setupDataChannel(dc, true, ranked);
     pc.onicecandidate = e => {
       if (!e.candidate && document.getElementById("p2p-offer")) {
         document.getElementById("p2p-offer").value = btoa(unescape(encodeURIComponent(JSON.stringify(pc.localDescription))));
@@ -365,11 +554,11 @@ document.addEventListener("DOMContentLoaded", () => {
     pc.createOffer().then(o => pc.setLocalDescription(o));
   }
 
-  function openP2PJoin() {
+  function openP2PJoin(ranked) {
     saveNick();
     const box = document.getElementById("modal-box");
     box.innerHTML = `
-      <h3>加入联机房间 (WebRTC P2P)</h3>
+      <h3>⚔️ 加入排位房间 (${profile.ranked.rank}级 ${profile.ranked.stars}星)</h3>
       <div class="field-grp"><label>1. 粘贴房主的邀请码：</label><textarea id="p2p-in-offer" rows="3" placeholder="粘贴邀请码"></textarea></div>
       <div style="margin-bottom:10px;"><button type="button" class="btn" id="m-gen" style="width:100%;background:var(--mp);color:var(--bg-main)">生成应答码</button></div>
       <div class="field-grp"><label>2. 复制下方应答码发回给房主：</label><textarea id="p2p-out-answer" rows="3" readonly></textarea></div>
@@ -380,7 +569,7 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         const desc = JSON.parse(decodeURIComponent(escape(atob(document.getElementById("p2p-in-offer").value.trim()))));
         pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-        pc.ondatachannel = e => { dc = e.channel; setupDataChannel(dc, false); };
+        pc.ondatachannel = e => { dc = e.channel; setupDataChannel(dc, false, ranked); };
         pc.onicecandidate = e => {
           if (!e.candidate && document.getElementById("p2p-out-answer")) {
             document.getElementById("p2p-out-answer").value = btoa(unescape(encodeURIComponent(JSON.stringify(pc.localDescription))));
@@ -391,18 +580,22 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  function setupDataChannel(channel, isHost) {
+  function setupDataChannel(channel, isHost, ranked) {
     channel.onopen = () => {
       closeModal();
+      const myTag = `[${profile.ranked.rank}级] ${profile.nick || "指挥官"}`;
       if (isHost) {
-        startGame("host", profile.nick || "房主", "客机指挥官");
+        startGame("host", myTag, "客机指挥官", ranked);
         channel.send(JSON.stringify({ type: "sync", state }));
       } else {
         gameMode = "join";
+        isRankedMatch = ranked;
         myRole = 1;
+        statRecorded = false;
+        rankResultNote = "";
         document.getElementById("menu-view").classList.add("hidden");
         document.getElementById("arena-view").classList.remove("hidden");
-        channel.send(JSON.stringify({ type: "hello", nick: profile.nick || "客机指挥官" }));
+        channel.send(JSON.stringify({ type: "hello", nick: myTag }));
       }
     };
     channel.onmessage = e => {
@@ -411,7 +604,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (msg.type === "hello") { state.names[1] = msg.nick; channel.send(JSON.stringify({ type: "sync", state })); render(); }
         else if (msg.type === "cmd") { applyCmd(1, msg.cmd); channel.send(JSON.stringify({ type: "sync", state })); render(); }
       } else if (gameMode === "join" && msg.type === "sync") {
-        state = msg.state; render();
+        state = msg.state;
+        isRankedMatch = !!state.ranked;
+        render();
       }
     };
     channel.onclose = () => { alert("联机已断开"); backToMenu(); };
@@ -823,6 +1018,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const canAct = state.phase === "combat" && state.active === myRole && !passPending;
 
     document.getElementById("lbl-round").textContent = `第 ${Math.floor(state.turns / 2) + 1} 回合`;
+    document.getElementById("lbl-mode-badge").textContent = isRankedMatch ? `[排位赛 · 当前${profile.ranked.rank}级]` : "[休闲/训练]";
     document.getElementById("lbl-turn").textContent = state.phase === "ended" ? "对局结束" : `行动方：${state.names[state.active]}`;
     document.getElementById("lbl-opp-name").textContent = `${state.names[oppRole]} (敌方)`;
     document.getElementById("lbl-opp-stats").textContent = `HP ${Math.max(0, pOpp.field[0].def)}/${MAX_HP} | 点 ${pOpp.points} | 槽 ${pOpp.slots} | 兵力 ${pOpp.troops}`;
@@ -902,15 +1098,23 @@ document.addEventListener("DOMContentLoaded", () => {
       const winIdx = state.players[0].field[0].def > 0 ? 0 : 1;
       if (!statRecorded && (gameMode === "ai" || gameMode === "host" || gameMode === "join")) {
         statRecorded = true;
+        const isWin = (winIdx === myRole);
         const key = gameMode === "ai" ? "ai" : "online";
-        if (winIdx === myRole) profile.stats[key].w++; else profile.stats[key].l++;
+        if (isWin) profile.stats[key].w++; else profile.stats[key].l++;
+
+        if (isRankedMatch && (gameMode === "host" || gameMode === "join")) {
+          const res = applyRankMatchResult(profile.ranked, isWin);
+          profile.ranked = { rank: res.rank, stars: res.stars, streak: res.streak };
+          rankResultNote = ` · 排位变动：${res.note}`;
+          syncRankToCloud();
+        }
         saveProfile();
       }
       bottomBar.classList.add("hidden"); overlay.classList.remove("hidden");
-      overlay.innerHTML = `<span style="font-size:16px;font-weight:bold;color:var(--warn)">${state.names[winIdx]} 获胜！</span>` +
+      overlay.innerHTML = `<span style="font-size:15px;font-weight:bold;color:var(--warn)">${state.names[winIdx]} 获胜！${rankResultNote}</span>` +
         (gameMode !== "join" ? `<button type="button" class="btn" id="ov-again" style="background:var(--hp);color:var(--bg-main);padding:8px 16px;">再来一局</button>` : "") +
         `<button type="button" class="btn" id="ov-menu" style="padding:8px 16px;">返回菜单</button>`;
-      if (document.getElementById("ov-again")) document.getElementById("ov-again").onclick = () => startGame(gameMode);
+      if (document.getElementById("ov-again")) document.getElementById("ov-again").onclick = () => startGame(gameMode, null, null, isRankedMatch);
       document.getElementById("ov-menu").onclick = backToMenu;
     } else if (gameMode === "local" && passPending) {
       bottomBar.classList.add("hidden"); overlay.classList.remove("hidden");
