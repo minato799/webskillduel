@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>随机技能对决 · 战争前线</title>
+<title>战争机器</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23181a1f'/><rect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23fbbf24' stroke-width='3'/><polygon points='32,12 48,28 32,52 16,28' fill='%2334d399'/></svg>">
 <style>
   :root {
@@ -117,7 +117,7 @@
   <div class="menu-header">
     <div class="menu-title-wrap">
       <div class="brand-emblem">⚔️</div>
-      <div class="menu-title">随 机 技 能 对 决 · 战 争 前 线</div>
+      <div class="menu-title"> 战 争 机 器 </div>
     </div>
     <div class="menu-right-top">
       <div class="menu-stats" id="menu-stats">训练 0胜0负 | 排位 0胜0负</div>
@@ -138,14 +138,14 @@
         </div>
       </div>
 
-      <div class="sec-lbl">指挥官昵称</div>
+      <div class="sec-lbl">昵称</div>
       <input type="text" id="in-nick" class="input-box" maxlength="16" placeholder="输入昵称">
 
-      <div class="sec-lbl">AI 强度</div>
+      <div class="sec-lbl">强度</div>
       <div class="diff-row">
-        <button type="button" class="diff-btn" data-d="easy">轻松</button>
-        <button type="button" class="diff-btn active" data-d="normal">标准</button>
-        <button type="button" class="diff-btn" data-d="hard">高手</button>
+        <button type="button" class="diff-btn" data-d="easy">先锋</button>
+        <button type="button" class="diff-btn active" data-d="normal">大师</button>
+        <button type="button" class="diff-btn" data-d="hard">统帅</button>
       </div>
 
       <div class="sec-lbl" style="margin-top:2px;">作战模式</div>
@@ -270,7 +270,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const UNIT_ORDER = ["步兵", "炮兵", "坦克", "战斗机", "轰炸机"];
   const AIR_UNITS = ["战斗机", "轰炸机"];
 
-  // ==================== 20级倒序段位系统（1-5, 6-10, 11-15, 16-20，越小越高） ====================
+  // ==================== 20级倒序段位系统 ====================
   function getTierMeta(rank) {
     const r = Math.max(1, Math.min(20, Number(rank) || 20));
     if (r <= 5) return { tier: "1-5阶 · 统帅", maxStars: 5, color: "#f87171", shield: false, streakBonus: false };
