@@ -15,8 +15,7 @@
   body { background: var(--bg-main); color: var(--text); min-height: 100vh; display: flex; justify-content: center; align-items: center; overflow-x: hidden; }
   .hidden { display: none !important; }
 
-  /* 主菜单容器 */
-  #menu-view { width: 1060px; max-width: 95vw; display: flex; flex-direction: column; gap: 14px; padding: 16px 0; }
+  #menu-view { width: 1060px; max-width: 95vw; display: flex; flex-direction: column; gap: 14px; padding: 16px 0; position: relative; z-index: 10; }
   .menu-header { display: flex; justify-content: space-between; align-items: center; }
   .menu-title { font-size: 24px; font-weight: bold; letter-spacing: 3px; }
   .menu-stats { font-size: 13px; font-weight: bold; color: var(--hp); }
@@ -36,8 +35,7 @@
   .codex-top { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; }
   .codex-desc { font-size: 12px; color: var(--sub); line-height: 1.45; }
 
-  /* 战场视图 */
-  #arena-view { width: 1120px; max-width: 96vw; display: flex; flex-direction: column; gap: 8px; padding: 10px 0; }
+  #arena-view { width: 1120px; max-width: 96vw; display: flex; flex-direction: column; gap: 8px; padding: 10px 0; position: relative; z-index: 10; }
   .panel { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; }
   .row-between { display: flex; justify-content: space-between; align-items: center; }
   .zone-box { background: var(--bg-elev); border-radius: 4px; height: 88px; display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 6px; position: relative; transition: outline 0.12s; }
@@ -79,10 +77,9 @@
   }
   .hand-card.disabled { opacity: 0.35; cursor: not-allowed; background: #16181d; }
   .hand-card.order-active { border: 2px solid var(--warn); }
-
   .overlay-bar { height: 104px; display: flex; justify-content: center; align-items: center; gap: 14px; }
 
-  #arrow-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 999; }
+  #arrow-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 999; display: none; }
   #drag-tooltip {
     position: fixed; pointer-events: none; z-index: 1000; background: rgba(17,18,21,0.92);
     border: 1px solid var(--warn); color: var(--text); padding: 4px 10px; border-radius: 4px;
@@ -99,7 +96,6 @@
 </head>
 <body>
 
-<!-- ==================== 主菜单页面 ==================== -->
 <div id="menu-view">
   <div class="menu-header">
     <div class="menu-title">随 机 技 能 对 决 · 战 争 前 线</div>
@@ -109,20 +105,20 @@
   <div class="menu-body">
     <div class="menu-left">
       <div class="sec-lbl">指挥官昵称</div>
-      <input type="text" id="in-nick" class="input-box" maxlength="16" placeholder="输入昵称" onchange="saveNick()">
+      <input type="text" id="in-nick" class="input-box" maxlength="16" placeholder="输入昵称">
 
       <div class="sec-lbl">AI 强度</div>
       <div class="diff-row">
-        <button class="diff-btn" data-d="easy" onclick="setDiff('easy')">轻松</button>
-        <button class="diff-btn active" data-d="normal" onclick="setDiff('normal')">标准</button>
-        <button class="diff-btn" data-d="hard" onclick="setDiff('hard')">高手</button>
+        <button type="button" class="diff-btn" data-d="easy">轻松</button>
+        <button type="button" class="diff-btn active" data-d="normal">标准</button>
+        <button type="button" class="diff-btn" data-d="hard">高手</button>
       </div>
 
       <div class="sec-lbl" style="margin-top:4px;">作战模式</div>
-      <button class="mode-btn" onclick="startGame('ai')">训练模式 (VS AI)</button>
-      <button class="mode-btn" onclick="startGame('local')">本地双人同屏</button>
-      <button class="mode-btn" onclick="openP2PHost()">创建联机房间 (P2P)</button>
-      <button class="mode-btn" onclick="openP2PJoin()">加入联机房间 (P2P)</button>
+      <button type="button" class="mode-btn" id="btn-mode-ai">训练模式 (VS AI)</button>
+      <button type="button" class="mode-btn" id="btn-mode-local">本地双人同屏</button>
+      <button type="button" class="mode-btn" id="btn-mode-host">创建联机房间 (P2P)</button>
+      <button type="button" class="mode-btn" id="btn-mode-join">加入联机房间 (P2P)</button>
     </div>
 
     <div class="menu-right">
@@ -132,7 +128,6 @@
   </div>
 </div>
 
-<!-- ==================== 战场页面 ==================== -->
 <div id="arena-view" class="hidden">
   <div class="panel row-between">
     <div>
@@ -140,9 +135,9 @@
       <span id="lbl-turn" style="color:var(--mp);font-weight:bold;margin-left:14px;">我方先攻</span>
     </div>
     <div style="display:flex;gap:8px;">
-      <button class="btn" onclick="openHistory()">📜 战报</button>
-      <button class="btn" id="btn-surrender" style="color:var(--danger)" onclick="surrenderGame()">投降</button>
-      <button class="btn" onclick="backToMenu()">返回菜单</button>
+      <button type="button" class="btn" id="btn-history">📜 战报</button>
+      <button type="button" class="btn" id="btn-surrender" style="color:var(--danger)">投降</button>
+      <button type="button" class="btn" id="btn-back-menu">返回菜单</button>
     </div>
   </div>
 
@@ -185,26 +180,25 @@
     </div>
 
     <div class="trait-col">
-      <button class="btn" id="btn-scout" onclick="toggleOpt('scout')">👁 侦察 +2</button>
-      <button class="btn" id="btn-supply" onclick="toggleOpt('supply')">📦 补给 +1</button>
-      <button class="btn" id="btn-guard" onclick="toggleOpt('guard')">🛡️ 守护 +1</button>
+      <button type="button" class="btn" id="btn-scout">👁 侦察 +2</button>
+      <button type="button" class="btn" id="btn-supply">📦 补给 +1</button>
+      <button type="button" class="btn" id="btn-guard">🛡️ 守护 +1</button>
     </div>
 
     <div class="hand-cards" id="hand-cards"></div>
 
     <div style="display:flex;flex-direction:column;gap:6px;">
       <div style="display:flex;gap:4px;">
-        <button class="btn" id="btn-trade" style="background:var(--mp);color:var(--bg-main)" onclick="dispatchCmd({type:'trade_pt_slot'})">点换槽</button>
-        <button class="btn" id="btn-destroy" style="background:#7f1d1d;color:#fca5a5" onclick="dispatchCmd({type:'trade_slot_pt'})">炸槽换点</button>
+        <button type="button" class="btn" id="btn-trade" style="background:var(--mp);color:var(--bg-main)">点换槽</button>
+        <button type="button" class="btn" id="btn-destroy" style="background:#7f1d1d;color:#fca5a5">炸槽换点</button>
       </div>
-      <button class="btn" id="btn-end" style="background:var(--hp);color:var(--bg-main);padding:8px 16px;font-size:13px;" onclick="dispatchCmd({type:'end_turn'})">结束回合</button>
+      <button type="button" class="btn" id="btn-end" style="background:var(--hp);color:var(--bg-main);padding:8px 16px;font-size:13px;">结束回合</button>
     </div>
   </div>
 
   <div class="panel overlay-bar hidden" id="overlay-bar"></div>
 </div>
 
-<!-- 浮动 SVG 指示箭头 -->
 <svg id="arrow-svg">
   <defs>
     <marker id="arrowhead-warn" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#fbbf24"/></marker>
@@ -212,535 +206,727 @@
     <marker id="arrowhead-mp" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#60a5fa"/></marker>
     <marker id="arrowhead-hp" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#34d399"/></marker>
   </defs>
-  <path id="arrow-path" d="" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-dasharray="8 6" stroke-linecap="round" style="display:none;"/>
+  <path id="arrow-path" d="" fill="none" stroke="#fbbf24" stroke-width="3.5" stroke-dasharray="8 6" stroke-linecap="round"/>
 </svg>
 <div id="drag-tooltip"></div>
 
-<!-- 通用弹窗 -->
 <div class="modal-mask" id="modal-mask">
   <div class="modal" id="modal-box"></div>
 </div>
 
 <script>
-const MAX_HP = 20, START_TROOPS = 50, MAX_FIELD = 6, MAX_FRONT = 5, NAVY_SLOT = 10;
-const BOT_NAMES = ["里奥", "伊凡", "查理", "诺亚", "卢卡", "玛雅", "里昂", "佐娅"];
-const UNIT_SPECS = {
-  "步兵": { slot: 0, icon: "🪖", color: "#93c5fd", desc: "同阵线可融合(任一不疲劳则保留行动) · 补给步兵不可融合 · 前线士气伤1" },
-  "炮兵": { slot: 5, icon: "🎯", color: "#fdba74", desc: "攻击不受反击 · 后排仅打前线 · 不可攻击总部与战斗机" },
-  "坦克": { slot: 9, icon: "🛡️", color: "#fca5a5", desc: "闪击(移动后同回合可攻) · 前线士气伤2 · 不可对空" },
-  "战斗机": { slot: 11, icon: "✈️", color: "#67e8f9", desc: "闪击 · 制空不受反击 · 不可打坦克 · 出牌预设攻防(不可贴膜)" },
-  "轰炸机": { slot: 11, icon: "💣", color: "#c4b5fd", desc: "出牌预设攻防(不可贴膜) · 移动/攻击失1防 · 后排坠毁返兵" }
-};
-const UNIT_ORDER = ["步兵", "炮兵", "坦克", "战斗机", "轰炸机"];
-const AIR_UNITS = ["战斗机", "轰炸机"];
+document.addEventListener("DOMContentLoaded", () => {
+  const MAX_HP = 20, START_TROOPS = 50, MAX_FIELD = 6, MAX_FRONT = 5, NAVY_SLOT = 10;
+  const BOT_NAMES = ["里奥", "伊凡", "查理", "诺亚", "卢卡", "玛雅", "里昂", "佐娅"];
+  const UNIT_SPECS = {
+    "步兵": { slot: 0, icon: "🪖", color: "#93c5fd", desc: "同阵线可融合(任一不疲劳则保留行动) · 补给步兵不可融合 · 前线士气伤1" },
+    "炮兵": { slot: 5, icon: "🎯", color: "#fdba74", desc: "攻击不受反击 · 后排仅打前线 · 不可攻击总部与战斗机" },
+    "坦克": { slot: 9, icon: "🛡️", color: "#fca5a5", desc: "闪击(移动后同回合可攻) · 前线士气伤2 · 不可对空" },
+    "战斗机": { slot: 11, icon: "✈️", color: "#67e8f9", desc: "闪击 · 制空不受反击 · 不可打坦克 · 出牌预设攻防(不可贴膜)" },
+    "轰炸机": { slot: 11, icon: "💣", color: "#c4b5fd", desc: "出牌预设攻防(不可贴膜) · 移动/攻击失1防 · 后排坠毁返兵" }
+  };
+  const UNIT_ORDER = ["步兵", "炮兵", "坦克", "战斗机", "轰炸机"];
+  const AIR_UNITS = ["战斗机", "轰炸机"];
 
-// 本地存储档案
-let profile = JSON.parse(localStorage.getItem("warfront_profile") || "null") || {
-  nick: "", diff: "normal", stats: { ai: { w: 0, l: 0 }, online: { w: 0, l: 0 } }
-};
-function saveProfile() { localStorage.setItem("warfront_profile", JSON.stringify(profile)); }
+  let profile = { nick: "", diff: "normal", stats: { ai: { w: 0, l: 0 }, online: { w: 0, l: 0 } } };
+  try {
+    const raw = JSON.parse(localStorage.getItem("warfront_profile") || "null");
+    if (raw && raw.stats) profile = raw;
+  } catch (e) {}
 
-let gameMode = "ai"; // 'ai' | 'local' | 'host' | 'join'
-let myRole = 0;      // 0 或 1
-let passPending = false;
-let statRecorded = false;
-let state = {};
-let opts = { scout: false, supply: false, guard: false };
-let pendingOrder = null;
-let drag = null;
+  function saveProfile() {
+    try { localStorage.setItem("warfront_profile", JSON.stringify(profile)); } catch (e) {}
+  }
 
-// WebRTC P2P 变量
-let pc = null, dc = null;
+  let gameMode = "ai", myRole = 0, passPending = false, statRecorded = false;
+  let state = {}, opts = { scout: false, supply: false, guard: false };
+  let pendingOrder = null, drag = null, pc = null, dc = null;
 
-// 初始化主菜单
-function initMenu() {
+  function setDiff(d, save = true) {
+    profile.diff = d;
+    if (save) saveProfile();
+    document.querySelectorAll(".diff-btn").forEach(b => b.classList.toggle("active", b.dataset.d === d));
+  }
+
+  function updateStatsLabel() {
+    const s = profile.stats;
+    document.getElementById("menu-stats").textContent = `训练 ${s.ai.w}胜${s.ai.l}负  |  联机 ${s.online.w}胜${s.online.l}负`;
+  }
+
+  function saveNick() {
+    profile.nick = document.getElementById("in-nick").value.trim().slice(0, 16);
+    saveProfile();
+  }
+
+  function backToMenu() {
+    if (pc) { try { pc.close(); } catch (e) {} pc = null; dc = null; }
+    document.getElementById("arena-view").classList.add("hidden");
+    document.getElementById("menu-view").classList.remove("hidden");
+    updateStatsLabel();
+  }
+
+  function startGame(mode, p0Name, p1Name) {
+    saveNick();
+    gameMode = mode;
+    myRole = 0;
+    passPending = false;
+    statRecorded = false;
+    pendingOrder = null;
+    const nick = profile.nick || "指挥官";
+    const n0 = p0Name || (mode === "local" ? "玩家 1" : nick);
+    const n1 = p1Name || (mode === "local" ? "玩家 2" : BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)]);
+
+    let uid = 1;
+    const first = Math.random() < 0.5 ? 0 : 1;
+    state = {
+      phase: "combat",
+      turns: 0,
+      active: first,
+      names: [n0, n1],
+      players: [
+        { troops: START_TROOPS, slots: 1, points: 1, field: [{ uid: uid++, type: "总部", atk: 0, def: MAX_HP, scout: false, supply: false, guard: false, fatigue: true, attacked: true, owner: 0 }] },
+        { troops: START_TROOPS, slots: 1, points: 1, field: [{ uid: uid++, type: "总部", atk: 0, def: MAX_HP, scout: false, supply: false, guard: false, fatigue: true, attacked: true, owner: 1 }] }
+      ],
+      frontline: [],
+      nextUid: uid,
+      logs: [`[开局] ${first === 0 ? n0 : n1} 先攻`],
+      lastLog: `${first === 0 ? n0 : n1} 先攻`
+    };
+
+    document.getElementById("menu-view").classList.add("hidden");
+    document.getElementById("arena-view").classList.remove("hidden");
+    if (mode === "local") myRole = state.active;
+    render();
+    if (mode === "ai" && state.active === 1) setTimeout(runAi, 700);
+  }
+
+  // 主菜单事件绑定
   document.getElementById("in-nick").value = profile.nick || "";
+  document.getElementById("in-nick").addEventListener("change", saveNick);
+  document.querySelectorAll(".diff-btn").forEach(btn => {
+    btn.addEventListener("click", () => setDiff(btn.dataset.d, true));
+  });
+  document.getElementById("btn-mode-ai").addEventListener("click", () => startGame("ai"));
+  document.getElementById("btn-mode-local").addEventListener("click", () => startGame("local"));
+  document.getElementById("btn-mode-host").addEventListener("click", openP2PHost);
+  document.getElementById("btn-mode-join").addEventListener("click", openP2PJoin);
+
+  // 战场顶部与底部控制按钮事件绑定
+  document.getElementById("btn-history").addEventListener("click", openHistory);
+  document.getElementById("btn-surrender").addEventListener("click", surrenderGame);
+  document.getElementById("btn-back-menu").addEventListener("click", backToMenu);
+  document.getElementById("btn-scout").addEventListener("click", () => { opts.scout = !opts.scout; render(); });
+  document.getElementById("btn-supply").addEventListener("click", () => { opts.supply = !opts.supply; render(); });
+  document.getElementById("btn-guard").addEventListener("click", () => { opts.guard = !opts.guard; render(); });
+  document.getElementById("btn-trade").addEventListener("click", () => dispatchCmd({ type: "trade_pt_slot" }));
+  document.getElementById("btn-destroy").addEventListener("click", () => dispatchCmd({ type: "trade_slot_pt" }));
+  document.getElementById("btn-end").addEventListener("click", () => dispatchCmd({ type: "end_turn" }));
+
   setDiff(profile.diff || "normal", false);
   updateStatsLabel();
-  const grid = document.getElementById("codex-grid");
-  const list = UNIT_ORDER.map(k => ({ name: k, ...UNIT_SPECS[k] })).concat([
+  const codexList = UNIT_ORDER.map(k => ({ name: k, ...UNIT_SPECS[k] })).concat([
     { name: "海军轰炸", slot: NAVY_SLOT, icon: "⚓", color: "#38bdf8", desc: "10槽解锁 · 每耗1点对敌方单位造成1伤（不可打总部）" }
   ]);
-  grid.innerHTML = list.map(it => `
+  document.getElementById("codex-grid").innerHTML = codexList.map(it => `
     <div class="codex-card">
-      <div class="codex-top">
-        <span>${it.icon}${it.name}</span>
-        <span style="color:${it.color};font-size:12px;">${it.slot} 槽</span>
-      </div>
+      <div class="codex-top"><span>${it.icon} ${it.name}</span><span style="color:${it.color};font-size:12px;">${it.slot} 槽</span></div>
       <div class="codex-desc">${it.desc}</div>
     </div>
   `).join("");
-}
 
-function saveNick() {
-  profile.nick = document.getElementById("in-nick").value.trim().slice(0, 16);
-  saveProfile();
-}
+  // ==================== P2P 联机 ====================
+  function closeModal() { document.getElementById("modal-mask").style.display = "none"; }
 
-function setDiff(d, save = true) {
-  profile.diff = d;
-  if (save) saveProfile();
-  document.querySelectorAll(".diff-btn").forEach(b => b.classList.toggle("active", b.dataset.d === d));
-}
+  function openP2PHost() {
+    saveNick();
+    const box = document.getElementById("modal-box");
+    box.innerHTML = `
+      <h3>创建联机房间 (WebRTC P2P)</h3>
+      <div class="field-grp"><label>1. 将下方邀请码复制发给好友：</label><textarea id="p2p-offer" rows="3" readonly>生成中...</textarea></div>
+      <div class="field-grp"><label>2. 粘贴好友发回的应答码并连接：</label><textarea id="p2p-answer" rows="3" placeholder="在此粘贴好友的应答码"></textarea></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn" id="m-cancel">取消</button>
+        <button type="button" class="btn" id="m-ok" style="background:var(--hp);color:var(--bg-main)">建立连接</button>
+      </div>`;
+    document.getElementById("modal-mask").style.display = "flex";
+    document.getElementById("m-cancel").onclick = closeModal;
+    document.getElementById("m-ok").onclick = () => {
+      try {
+        const desc = JSON.parse(decodeURIComponent(escape(atob(document.getElementById("p2p-answer").value.trim()))));
+        pc.setRemoteDescription(desc);
+      } catch (e) { alert("应答码格式无效"); }
+    };
 
-function updateStatsLabel() {
-  const s = profile.stats;
-  document.getElementById("menu-stats").textContent = `训练 ${s.ai.w}胜${s.ai.l}负  |  联机 ${s.online.w}胜${s.online.l}负`;
-}
-
-function backToMenu() {
-  if (pc) { try { pc.close(); } catch (e) {} pc = null; dc = null; }
-  document.getElementById("arena-view").classList.add("hidden");
-  document.getElementById("menu-view").classList.remove("hidden");
-  updateStatsLabel();
-}
-
-function startGame(mode, p0Name, p1Name) {
-  saveNick();
-  gameMode = mode;
-  myRole = 0;
-  passPending = false;
-  statRecorded = false;
-  pendingOrder = null;
-  const nick = profile.nick || "指挥官";
-  const n0 = p0Name || (mode === "local" ? "玩家 1" : nick);
-  const n1 = p1Name || (mode === "local" ? "玩家 2" : BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)]);
-
-  let uid = 1;
-  const first = Math.random() < 0.5 ? 0 : 1;
-  state = {
-    phase: "combat",
-    turns: 0,
-    active: first,
-    names: [n0, n1],
-    players: [
-      { troops: START_TROOPS, slots: 1, points: 1, field: [{ uid: uid++, type: "总部", atk: 0, def: MAX_HP, scout: false, supply: false, guard: false, fatigue: true, attacked: true, owner: 0 }] },
-      { troops: START_TROOPS, slots: 1, points: 1, field: [{ uid: uid++, type: "总部", atk: 0, def: MAX_HP, scout: false, supply: false, guard: false, fatigue: true, attacked: true, owner: 1 }] }
-    ],
-    frontline: [],
-    nextUid: uid,
-    logs: [`[开局] ${first === 0 ? n0 : n1} 先攻`], lastLog: `${first === 0 ? n0 : n1} 先攻`
-  };
-
-  document.getElementById("menu-view").classList.add("hidden");
-  document.getElementById("arena-view").classList.remove("hidden");
-  if (mode === "local") myRole = state.active;
-  render();
-  if (mode === "ai" && state.active === 1) setTimeout(runAi, 700);
-}
-
-// ==================== 联机 P2P（免服务器） ====================
-function openP2PHost() {
-  saveNick();
-  const box = document.getElementById("modal-box");
-  box.innerHTML = `
-    <h3>创建联机房间 (WebRTC P2P)</h3>
-    <div class="field-grp"><label>1. 将下方邀请码复制发给好友：</label><textarea id="p2p-offer" rows="3" readonly>生成中...</textarea></div>
-    <div class="field-grp"><label>2. 粘贴好友发回的应答码并连接：</label><textarea id="p2p-answer" rows="3" placeholder="在此粘贴好友的应答码"></textarea></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;">
-      <button class="btn" onclick="closeModal()">取消</button>
-      <button class="btn" style="background:var(--hp);color:var(--bg-main)" onclick="confirmP2PHost()">建立连接</button>
-    </div>`;
-  document.getElementById("modal-mask").style.display = "flex";
-
-  pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-  dc = pc.createDataChannel("warfront");
-  setupDataChannel(dc, true);
-  pc.onicecandidate = e => {
-    if (!e.candidate && document.getElementById("p2p-offer")) {
-      document.getElementById("p2p-offer").value = btoa(unescape(encodeURIComponent(JSON.stringify(pc.localDescription))));
-    }
-  };
-  pc.createOffer().then(o => pc.setLocalDescription(o));
-}
-
-function confirmP2PHost() {
-  try {
-    const raw = document.getElementById("p2p-answer").value.trim();
-    const desc = JSON.parse(decodeURIComponent(escape(atob(raw))));
-    pc.setRemoteDescription(desc);
-  } catch (e) { alert("应答码格式无效"); }
-}
-
-function openP2PJoin() {
-  saveNick();
-  const box = document.getElementById("modal-box");
-  box.innerHTML = `
-    <h3>加入联机房间 (WebRTC P2P)</h3>
-    <div class="field-grp"><label>1. 粘贴房主的邀请码：</label><textarea id="p2p-in-offer" rows="3" placeholder="粘贴邀请码"></textarea></div>
-    <div style="margin-bottom:10px;"><button class="btn" style="width:100%;background:var(--mp);color:var(--bg-main)" onclick="genP2PAnswer()">生成应答码</button></div>
-    <div class="field-grp"><label>2. 复制下方应答码发回给房主：</label><textarea id="p2p-out-answer" rows="3" readonly></textarea></div>
-    <div style="text-align:right;"><button class="btn" onclick="closeModal()">取消</button></div>`;
-  document.getElementById("modal-mask").style.display = "flex";
-}
-
-function genP2PAnswer() {
-  try {
-    const raw = document.getElementById("p2p-in-offer").value.trim();
-    const desc = JSON.parse(decodeURIComponent(escape(atob(raw))));
     pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
-    pc.ondatachannel = e => { dc = e.channel; setupDataChannel(dc, false); };
+    dc = pc.createDataChannel("warfront");
+    setupDataChannel(dc, true);
     pc.onicecandidate = e => {
-      if (!e.candidate && document.getElementById("p2p-out-answer")) {
-        document.getElementById("p2p-out-answer").value = btoa(unescape(encodeURIComponent(JSON.stringify(pc.localDescription))));
+      if (!e.candidate && document.getElementById("p2p-offer")) {
+        document.getElementById("p2p-offer").value = btoa(unescape(encodeURIComponent(JSON.stringify(pc.localDescription))));
       }
     };
-    pc.setRemoteDescription(desc).then(() => pc.createAnswer()).then(a => pc.setLocalDescription(a));
-  } catch (e) { alert("邀请码无效"); }
-}
+    pc.createOffer().then(o => pc.setLocalDescription(o));
+  }
 
-function setupDataChannel(channel, isHost) {
-  channel.onopen = () => {
-    closeModal();
-    if (isHost) {
-      startGame("host", profile.nick || "房主", "客机指挥官");
-      channel.send(JSON.stringify({ type: "sync", state }));
-    } else {
-      gameMode = "join";
-      myRole = 1;
-      document.getElementById("menu-view").classList.add("hidden");
-      document.getElementById("arena-view").classList.remove("hidden");
-      channel.send(JSON.stringify({ type: "hello", nick: profile.nick || "客机指挥官" }));
+  function openP2PJoin() {
+    saveNick();
+    const box = document.getElementById("modal-box");
+    box.innerHTML = `
+      <h3>加入联机房间 (WebRTC P2P)</h3>
+      <div class="field-grp"><label>1. 粘贴房主的邀请码：</label><textarea id="p2p-in-offer" rows="3" placeholder="粘贴邀请码"></textarea></div>
+      <div style="margin-bottom:10px;"><button type="button" class="btn" id="m-gen" style="width:100%;background:var(--mp);color:var(--bg-main)">生成应答码</button></div>
+      <div class="field-grp"><label>2. 复制下方应答码发回给房主：</label><textarea id="p2p-out-answer" rows="3" readonly></textarea></div>
+      <div style="text-align:right;"><button type="button" class="btn" id="m-cancel">取消</button></div>`;
+    document.getElementById("modal-mask").style.display = "flex";
+    document.getElementById("m-cancel").onclick = closeModal;
+    document.getElementById("m-gen").onclick = () => {
+      try {
+        const desc = JSON.parse(decodeURIComponent(escape(atob(document.getElementById("p2p-in-offer").value.trim()))));
+        pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+        pc.ondatachannel = e => { dc = e.channel; setupDataChannel(dc, false); };
+        pc.onicecandidate = e => {
+          if (!e.candidate && document.getElementById("p2p-out-answer")) {
+            document.getElementById("p2p-out-answer").value = btoa(unescape(encodeURIComponent(JSON.stringify(pc.localDescription))));
+          }
+        };
+        pc.setRemoteDescription(desc).then(() => pc.createAnswer()).then(a => pc.setLocalDescription(a));
+      } catch (e) { alert("邀请码无效"); }
+    };
+  }
+
+  function setupDataChannel(channel, isHost) {
+    channel.onopen = () => {
+      closeModal();
+      if (isHost) {
+        startGame("host", profile.nick || "房主", "客机指挥官");
+        channel.send(JSON.stringify({ type: "sync", state }));
+      } else {
+        gameMode = "join";
+        myRole = 1;
+        document.getElementById("menu-view").classList.add("hidden");
+        document.getElementById("arena-view").classList.remove("hidden");
+        channel.send(JSON.stringify({ type: "hello", nick: profile.nick || "客机指挥官" }));
+      }
+    };
+    channel.onmessage = e => {
+      const msg = JSON.parse(e.data);
+      if (gameMode === "host") {
+        if (msg.type === "hello") { state.names[1] = msg.nick; channel.send(JSON.stringify({ type: "sync", state })); render(); }
+        else if (msg.type === "cmd") { applyCmd(1, msg.cmd); channel.send(JSON.stringify({ type: "sync", state })); render(); }
+      } else if (gameMode === "join" && msg.type === "sync") {
+        state = msg.state; render();
+      }
+    };
+    channel.onclose = () => { alert("联机已断开"); backToMenu(); };
+  }
+
+  // ==================== 游戏规则引擎 ====================
+  function logMsg(msg) {
+    const r = Math.floor(state.turns / 2) + 1;
+    state.lastLog = msg;
+    state.logs.push(`[R${r}] ${msg}`);
+  }
+
+  function findUnit(uid) {
+    for (let p of [0, 1]) {
+      let idx = state.players[p].field.findIndex(u => u.uid === uid);
+      if (idx !== -1) return { u: state.players[p].field[idx], zone: "field", owner: p, idx };
     }
-  };
-  channel.onmessage = e => {
-    const msg = JSON.parse(e.data);
-    if (gameMode === "host") {
-      if (msg.type === "hello") { state.names[1] = msg.nick; channel.send(JSON.stringify({ type: "sync", state })); render(); }
-      else if (msg.type === "cmd") { applyCmd(1, msg.cmd); channel.send(JSON.stringify({ type: "sync", state })); render(); }
-    } else if (gameMode === "join") {
-      if (msg.type === "sync") { state = msg.state; render(); }
+    let fIdx = state.frontline.findIndex(u => u.uid === uid);
+    if (fIdx !== -1) return { u: state.frontline[fIdx], zone: "frontline", owner: state.frontline[fIdx].owner, idx: fIdx };
+    return null;
+  }
+
+  function canAttackType(a, d) {
+    if (d === "总部") return a !== "炮兵";
+    if (a === "步兵") return !["坦克", "战斗机", "轰炸机"].includes(d);
+    if (a === "坦克") return !["战斗机", "轰炸机"].includes(d);
+    if (a === "炮兵") return d !== "战斗机";
+    if (a === "战斗机") return d !== "坦克";
+    if (a === "轰炸机") return d !== "战斗机";
+    return true;
+  }
+
+  function calcMorale() {
+    if (!state.frontline.length || !state.frontline.some(u => u.scout)) return 0;
+    return state.frontline.reduce((s, u) => s + (u.type === "步兵" ? 1 : (u.type === "坦克" ? 2 : 0)), 0);
+  }
+
+  function dispatchCmd(cmd) {
+    if (gameMode === "join") {
+      if (dc && dc.readyState === "open") dc.send(JSON.stringify({ type: "cmd", cmd }));
+      return;
     }
-  };
-  channel.onclose = () => { alert("联机已断开"); backToMenu(); };
-}
+    const actor = gameMode === "local" ? state.active : 0;
+    applyCmd(actor, cmd);
+    if (gameMode === "host" && dc && dc.readyState === "open") dc.send(JSON.stringify({ type: "sync", state }));
+    render();
+    if (gameMode === "ai" && state.phase === "combat" && state.active === 1) setTimeout(runAi, 650);
+  }
 
-// ==================== 游戏规则引擎 ====================
-function logMsg(msg) {
-  const r = Math.floor(state.turns / 2) + 1;
-  state.lastLog = msg;
-  state.logs.push(`[R${r}] ${msg}`); }  function findUnit(uid) { for (let p of [0, 1]) { let idx = state.players[p].field.findIndex(u => u.uid === uid); if (idx !== -1) return { u: state.players[p].field[idx], zone: "field", owner: p, idx }; } let fIdx = state.frontline.findIndex(u => u.uid === uid); if (fIdx !== -1) return { u: state.frontline[fIdx], zone: "frontline", owner: state.frontline[fIdx].owner, idx: fIdx }; return null; }  function canAttackType(a, d) { if (d === "总部") return a !== "炮兵"; if (a === "步兵") return !["坦克", "战斗机", "轰炸机"].includes(d); if (a === "坦克") return !["战斗机", "轰炸机"].includes(d); if (a === "炮兵") return d !== "战斗机"; if (a === "战斗机") return d !== "坦克"; if (a === "轰炸机") return d !== "战斗机"; return true; }  function calcMorale() { if (!state.frontline.length \vert{}\vert{} !state.frontline.some(u => u.scout)) return 0; return state.frontline.reduce((s, u) => s + (u.type === "步兵" ? 1 : (u.type === "坦克" ? 2 : 0)), 0); }  function toggleOpt(k) { opts[k] = !opts[k]; render(); }  function dispatchCmd(cmd) { if (gameMode === "join") { if (dc && dc.readyState === "open") dc.send(JSON.stringify({ type: "cmd", cmd })); return; } const actor = gameMode === "local" ? state.active : 0; applyCmd(actor, cmd); if (gameMode === "host" && dc && dc.readyState === "open") dc.send(JSON.stringify({ type: "sync", state })); render(); if (gameMode === "ai" && state.phase === "combat" && state.active === 1) setTimeout(runAi, 650); }  function applyCmd(p, cmd) { if (state.phase !== "combat" \vert{}\vert{} state.active !== p) return; const pl = state.players[p]; const pName = state.names[p];  if (cmd.type === "deploy") { const { uType } = cmd; let { scout, supply, guard, initAtk = 0, initDef = 1 } = cmd; if (pl.field.length >= MAX_FIELD) return setHint("支援阵线已满"); const req = UNIT_SPECS[uType].slot; if (!(pl.slots < 1 && uType === "步兵") && pl.slots < req) return setHint(`需 ${req} 槽位`);
-    if (!["步兵", "坦克"].includes(uType)) { scout = false; guard = false; }
-    if (uType !== "步兵") supply = false;
+  function applyCmd(p, cmd) {
+    if (state.phase !== "combat" || state.active !== p) return;
+    const pl = state.players[p], pName = state.names[p];
 
-    const baseCost = 1 + (scout ? 2 : 0) + (supply ? 1 : 0) + (guard ? 1 : 0);
-    let uAtk = 0, uDef = 1, cost = baseCost;
-    if (AIR_UNITS.includes(uType)) {
-      initAtk = Math.max(0, Math.floor(initAtk));
-      initDef = Math.max(1, Math.floor(initDef));
-      cost = baseCost + initDef;
-      if (pl.troops < initAtk) return setHint("兵力不足");
-      if (pl.points < cost) return setHint(`需 ${cost} 点指挥点`); pl.troops -= initAtk; pl.points -= cost; uAtk = initAtk; uDef = initDef; } else { if (pl.points < cost) return setHint(`需 ${cost} 点指挥点`);
+    if (cmd.type === "deploy") {
+      const { uType } = cmd;
+      let { scout, supply, guard, initAtk = 0, initDef = 1 } = cmd;
+      if (pl.field.length >= MAX_FIELD) return setHint("支援阵线已满");
+      const req = UNIT_SPECS[uType].slot;
+      if (!(pl.slots < 1 && uType === "步兵") && pl.slots < req) return setHint(`需 ${req} 槽位`);
+      if (!["步兵", "坦克"].includes(uType)) { scout = false; guard = false; }
+      if (uType !== "步兵") supply = false;
+
+      const baseCost = 1 + (scout ? 2 : 0) + (supply ? 1 : 0) + (guard ? 1 : 0);
+      let uAtk = 0, uDef = 1, cost = baseCost;
+      if (AIR_UNITS.includes(uType)) {
+        initAtk = Math.max(0, Math.floor(initAtk));
+        initDef = Math.max(1, Math.floor(initDef));
+        cost = baseCost + initDef;
+        if (pl.troops < initAtk) return setHint("兵力不足");
+        if (pl.points < cost) return setHint(`需 ${cost} 点指挥点`);
+        pl.troops -= initAtk; pl.points -= cost;
+        uAtk = initAtk; uDef = initDef;
+      } else {
+        if (pl.points < cost) return setHint(`需 ${cost} 点指挥点`);
+        pl.points -= cost;
+      }
+      pl.field.push({ uid: state.nextUid++, type: uType, atk: uAtk, def: uDef, scout, supply, guard, fatigue: true, attacked: false, owner: p });
+      const tags = [scout && "侦察", supply && "补给", guard && "守护"].filter(Boolean);
+      logMsg(`${pName} 部署【${uType}】(${uAtk}/${uDef})${tags.length ? " [" + tags.join("+") + "]" : ""}`);
+    }
+    else if (cmd.type === "merge") {
+      const f1 = findUnit(cmd.src), f2 = findUnit(cmd.dst);
+      if (!f1 || !f2 || f1.owner !== p || f2.owner !== p || cmd.src === cmd.dst) return;
+      if (f1.u.type !== "步兵" || f2.u.type !== "步兵") return setHint("仅步兵可融合");
+      if (f1.u.supply || f2.u.supply) return setHint("带有【补给】的步兵不能融合");
+      if (f1.zone !== f2.zone) return setHint("需在同一阵线才可融合");
+      if (f1.zone === "field") pl.field.splice(f1.idx, 1); else state.frontline.splice(f1.idx, 1);
+      f2.u.atk += f1.u.atk; f2.u.def += f1.u.def;
+      f2.u.scout = f2.u.scout || f1.u.scout; f2.u.guard = f2.u.guard || f1.u.guard;
+      if (!f1.u.fatigue || !f2.u.fatigue) { f2.u.fatigue = false; f2.u.attacked = false; }
+      logMsg(`🪖 ${pName} 融合步兵 → ${f2.u.atk}/${f2.u.def}${!f2.u.fatigue ? " (保留行动)" : ""}`);
+    }
+    else if (cmd.type === "buff") {
+      const f = findUnit(cmd.uid);
+      if (!f || f.owner !== p || ["总部", "战斗机", "轰炸机"].includes(f.u.type)) return setHint("飞机与总部不可贴膜");
+      if (f.zone === "frontline" && !state.frontline.some(u => u.owner === p && u.supply)) return setHint("前线无补给单位，无法贴膜");
+      if (pl.troops < cmd.atk || pl.points < cmd.def) return setHint("资源不足");
+      pl.troops -= cmd.atk; pl.points -= cmd.def;
+      f.u.atk += cmd.atk; f.u.def += cmd.def;
+      logMsg(`✨ ${pName} 强化【${f.u.type}】(+${cmd.atk}/+${cmd.def} → ${f.u.atk}/${f.u.def})`);
+    }
+    else if (cmd.type === "navy") {
+      const f = findUnit(cmd.target);
+      if (pl.slots < NAVY_SLOT || pl.points < cmd.pts || !f || f.owner === p || f.u.type === "总部") return setHint("不可轰炸总部");
+      pl.points -= cmd.pts; f.u.def -= cmd.pts;
+      logMsg(`⚓ ${pName} 海军轰炸【${f.u.type}】(-${cmd.pts} 防)`);
+      if (f.u.def <= 0) killUnit(f.u, f.zone);
+      checkWin();
+    }
+    else if (cmd.type === "move") {
+      const f = findUnit(cmd.uid);
+      if (!f || f.owner !== p || f.u.type === "总部" || f.u.fatigue || f.zone === cmd.zone) return setHint("当前不可移动");
+      let cost = ["坦克", "战斗机", "轰炸机"].includes(f.u.type) ? 1 : 0;
+      if (pl.slots < 0 && cost > 0) cost += Math.abs(pl.slots);
+      if (pl.points < cost) return setHint(`移动需 ${cost} 点`);
+      if (cmd.zone === "frontline") {
+        if (state.frontline.length >= MAX_FRONT) return setHint("前线已满");
+        if (state.frontline.length && state.frontline[0].owner !== p) return setHint("前线被敌方占领");
+      } else if (pl.field.length >= MAX_FIELD) return setHint("支援阵线已满");
       pl.points -= cost;
+      if (f.zone === "field") pl.field.splice(f.idx, 1); else state.frontline.splice(f.idx, 1);
+      if (cmd.zone === "frontline") state.frontline.push(f.u); else pl.field.push(f.u);
+      if (f.u.type === "轰炸机") { f.u.def -= 1; if (f.u.def <= 0) { killUnit(f.u, cmd.zone); return; } }
+      if (!["坦克", "战斗机"].includes(f.u.type)) f.u.fatigue = true;
+      logMsg(`🚩 ${pName}【${f.u.type}】移至${cmd.zone === "frontline" ? "共享前线" : "支援阵线"}`);
     }
-    pl.field.push({ uid: state.nextUid++, type: uType, atk: uAtk, def: uDef, scout, supply, guard, fatigue: true, attacked: false, owner: p });
-    const tags = [scout && "侦察", supply && "补给", guard && "守护"].filter(Boolean);
-    logMsg(`${pName} 部署【${uType}】(${uAtk}/${uDef})${tags.length ? " [" + tags.join("+") + "]" : ""}`); }  else if (cmd.type === "merge") { const f1 = findUnit(cmd.src), f2 = findUnit(cmd.dst); if (!f1 \vert{}\vert{} !f2 \vert{}\vert{} f1.owner !== p \vert{}\vert{} f2.owner !== p \vert{}\vert{} cmd.src === cmd.dst) return; if (f1.u.type !== "步兵" \vert{}\vert{} f2.u.type !== "步兵") return setHint("仅步兵可融合"); if (f1.u.supply \vert{}\vert{} f2.u.supply) return setHint("带有【补给】的步兵不能融合"); if (f1.zone !== f2.zone) return setHint("需在同一阵线才可融合"); if (f1.zone === "field") pl.field.splice(f1.idx, 1); else state.frontline.splice(f1.idx, 1); f2.u.atk += f1.u.atk; f2.u.def += f1.u.def; f2.u.scout = f2.u.scout \vert{}\vert{} f1.u.scout; f2.u.guard = f2.u.guard \vert{}\vert{} f1.u.guard; if (!f1.u.fatigue \vert{}\vert{} !f2.u.fatigue) { f2.u.fatigue = false; f2.u.attacked = false; } logMsg(`🪖 ${pName} 融合步兵 → ${f2.u.atk}/${f2.u.def}${!f2.u.fatigue ? " (保留行动)" : ""}`); }  else if (cmd.type === "buff") { const f = findUnit(cmd.uid); if (!f \vert{}\vert{} f.owner !== p \vert{}\vert{} ["总部", "战斗机", "轰炸机"].includes(f.u.type)) return setHint("飞机与总部不可贴膜"); if (f.zone === "frontline" && !state.frontline.some(u => u.owner === p && u.supply)) return setHint("前线无补给单位，无法贴膜"); if (pl.troops < cmd.atk \vert{}\vert{} pl.points < cmd.def) return setHint("资源不足"); pl.troops -= cmd.atk; pl.points -= cmd.def; f.u.atk += cmd.atk; f.u.def += cmd.def; logMsg(`✨ ${pName} 强化【${f.u.type}】(+${cmd.atk}/+${cmd.def} →${f.u.atk}/${f.u.def})`); }  else if (cmd.type === "navy") { const f = findUnit(cmd.target); if (pl.slots < NAVY_SLOT \vert{}\vert{} pl.points < cmd.pts \vert{}\vert{} !f \vert{}\vert{} f.owner === p \vert{}\vert{} f.u.type === "总部") return setHint("不可轰炸总部"); pl.points -= cmd.pts; f.u.def -= cmd.pts; logMsg(`⚓ ${pName} 海军轰炸【${f.u.type}】(-${cmd.pts} 防)`);
-    if (f.u.def <= 0) killUnit(f.u, f.zone);
+    else if (cmd.type === "attack") {
+      const fa = findUnit(cmd.att), fd = findUnit(cmd.dfn);
+      if (!fa || !fd || fa.owner !== p || fd.owner === p || fa.u.type === "总部" || fa.u.fatigue || fa.u.attacked) return setHint("无法发起攻击");
+      const opp = 1 - p;
+      const guardBlock = (zone, owner) => (zone === "field" ? state.players[owner].field : state.frontline.filter(u => u.owner === owner)).some(u => u.guard && canAttackType(fa.u.type, u.type));
+      if (fd.u.type === "总部") {
+        if (fa.u.type === "炮兵") return setHint("炮兵不可打总部");
+        if (AIR_UNITS.includes(fa.u.type) && fa.zone === "field") return setHint("飞机需进前线才可空袭总部");
+        if (state.players[opp].field.some(u => u.scout) || state.frontline.some(u => u.owner === opp && u.scout)) return setHint("需先清除敌方【侦察】");
+        if (["步兵", "坦克"].includes(fa.u.type) && state.frontline.some(u => u.owner === opp)) return setHint("敌方控制前线");
+        if (guardBlock("field", opp)) return setHint("需先击破敌方【守护】单位");
+      } else {
+        if (["炮兵", "战斗机", "轰炸机"].includes(fa.u.type) && fa.zone === "field" && fd.zone !== "frontline") return setHint("后排远程仅可打击前线");
+        if (["步兵", "坦克"].includes(fa.u.type) && fa.zone === "field" && fd.zone === "field" && state.frontline.some(u => u.owner === opp)) return setHint("前线有敌军阻挡");
+        if (!canAttackType(fa.u.type, fd.u.type)) return setHint(`${fa.u.type} 无法攻击 ${fd.u.type}`);
+        if (!fd.u.guard && guardBlock(fd.zone, opp)) return setHint("必须优先攻击【守护】目标");
+      }
+      let cost = 1 + (["坦克", "战斗机", "轰炸机"].includes(fa.u.type) ? 1 : 0) + (pl.slots < 0 ? Math.abs(pl.slots) : 0);
+      if (pl.points < cost) return setHint(`攻击需 ${cost} 点`);
+      pl.points -= cost; fa.u.attacked = true; fa.u.fatigue = true;
+      const dmg = fa.u.atk, retal = (["炮兵", "战斗机"].includes(fa.u.type) || fd.u.type === "总部") ? 0 : fd.u.atk;
+      fd.u.def -= dmg; fa.u.def -= retal;
+      if (fa.u.type === "轰炸机") fa.u.def -= 1;
+      logMsg(fd.u.type === "总部" ? `💥 ${pName}【${fa.u.type}】直击总部 -${dmg} HP` : `⚔️ ${pName}【${fa.u.type}】攻【${fd.u.type}】(${dmg}伤/受${retal}反)`);
+      if (fd.u.def <= 0 && fd.u.type !== "总部") killUnit(fd.u, fd.zone);
+      if (fa.u.def <= 0 && fa.u.type !== "总部") killUnit(fa.u, fa.zone);
+      checkWin();
+    }
+    else if (cmd.type === "trade_pt_slot") {
+      if (pl.points < 1) return;
+      pl.points--; pl.slots++; logMsg(`🔄 ${pName} 点换槽 → ${pl.slots} 槽`);
+    }
+    else if (cmd.type === "trade_slot_pt") {
+      pl.slots--; pl.points++; logMsg(`💣 ${pName} 炸槽换点 → ${pl.slots} 槽`);
+    }
+    else if (cmd.type === "end_turn") {
+      advanceTurn();
+    }
+  }
+
+  function killUnit(u, zone) {
+    if (u.type === "总部") return;
+    if (zone === "field") state.players[u.owner].field = state.players[u.owner].field.filter(x => x.uid !== u.uid);
+    else state.frontline = state.frontline.filter(x => x.uid !== u.uid);
+    if (u.type === "轰炸机" && zone === "field" && u.atk > 0) {
+      state.players[u.owner].troops += u.atk;
+      logMsg(`☠️ 轰炸机后排坠毁，返还 ${u.atk} 兵力`);
+    }
+  }
+
+  function checkWin() {
+    if (state.players[0].field[0].def <= 0 || state.players[1].field[0].def <= 0) state.phase = "ended";
+  }
+
+  function advanceTurn() {
+    state.turns++;
+    state.active = 1 - state.active;
+    const nxt = state.active, pl = state.players[nxt];
+    if (pl.slots > 0 && pl.points < pl.slots) pl.points = pl.slots;
+    pl.field.forEach(u => { if (u.type !== "总部") { u.fatigue = false; u.attacked = false; } });
+    state.frontline.forEach(u => { if (u.owner === nxt) { u.fatigue = false; u.attacked = false; } });
+    if (state.frontline.length && state.frontline[0].owner !== nxt) {
+      const md = calcMorale();
+      if (md > 0) { state.players[nxt].field[0].def -= md; logMsg(`⚠️ 前线士气伤害：${state.names[nxt]} -${md} HP`); }
+    }
+    if (pl.troops <= 0 && (pl.field.some(u => u.type !== "总部") || state.frontline.some(u => u.owner === nxt))) {
+      state.players[nxt].field[0].def -= 2; logMsg(`⚠️ 兵力枯竭，总部 -2 HP`);
+    }
     checkWin();
+    if (state.phase === "combat") {
+      logMsg(`${state.names[nxt]} 回合 (点:${pl.points} / 槽:${pl.slots})`);
+      if (gameMode === "local") { myRole = nxt; passPending = true; }
+    }
   }
 
-  else if (cmd.type === "move") {
-    const f = findUnit(cmd.uid);
-    if (!f || f.owner !== p || f.u.type === "总部" || f.u.fatigue || f.zone === cmd.zone) return setHint("当前不可移动");
-    let cost = ["坦克", "战斗机", "轰炸机"].includes(f.u.type) ? 1 : 0;
-    if (pl.slots < 0 && cost > 0) cost += Math.abs(pl.slots);
-    if (pl.points < cost) return setHint(`移动需 ${cost} 点`); if (cmd.zone === "frontline") { if (state.frontline.length >= MAX_FRONT) return setHint("前线已满"); if (state.frontline.length && state.frontline[0].owner !== p) return setHint("前线被敌方占领"); } else if (pl.field.length >= MAX_FIELD) return setHint("支援阵线已满");  pl.points -= cost; if (f.zone === "field") pl.field.splice(f.idx, 1); else state.frontline.splice(f.idx, 1); if (cmd.zone === "frontline") state.frontline.push(f.u); else pl.field.push(f.u); if (f.u.type === "轰炸机") { f.u.def -= 1; if (f.u.def <= 0) { killUnit(f.u, cmd.zone); return; } } if (!["坦克", "战斗机"].includes(f.u.type)) f.u.fatigue = true; logMsg(`🚩 ${pName}【${f.u.type}】移至${cmd.zone === "frontline" ? "共享前线" : "支援阵线"}`);
+  function surrenderGame() {
+    if (!confirm("确定投降吗？")) return;
+    const loser = gameMode === "local" ? state.active : myRole;
+    state.players[loser].field[0].def = 0;
+    state.phase = "ended";
+    logMsg(`🏳️ ${state.names[loser]} 投降`);
+    if (gameMode === "host" && dc && dc.readyState === "open") dc.send(JSON.stringify({ type: "sync", state }));
+    render();
   }
 
-  else if (cmd.type === "attack") {
-    const fa = findUnit(cmd.att), fd = findUnit(cmd.dfn);
-    if (!fa || !fd || fa.owner !== p || fd.owner === p || fa.u.type === "总部" || fa.u.fatigue || fa.u.attacked) return setHint("无法发起攻击");
-    const opp = 1 - p;
-    const guardBlock = (zone, owner) => (zone === "field" ? state.players[owner].field : state.frontline.filter(u => u.owner === owner)).some(u => u.guard && canAttackType(fa.u.type, u.type));
-    if (fd.u.type === "总部") {
-      if (fa.u.type === "炮兵") return setHint("炮兵不可打总部");
-      if (AIR_UNITS.includes(fa.u.type) && fa.zone === "field") return setHint("飞机需进前线才可空袭总部");
-      if (state.players[opp].field.some(u => u.scout) || state.frontline.some(u => u.owner === opp && u.scout)) return setHint("需先清除敌方【侦察】");
-      if (["步兵", "坦克"].includes(fa.u.type) && state.frontline.some(u => u.owner === opp)) return setHint("敌方控制前线");
-      if (guardBlock("field", opp)) return setHint("需先击破敌方【守护】单位");
+  function runAi() {
+    if (state.phase !== "combat" || state.active !== 1) return;
+    const pl = state.players[1], d = profile.diff;
+    if (pl.slots < 5 && pl.points >= 2 && Math.random() < (d === "easy" ? 0.4 : 0.75)) applyCmd(1, { type: "trade_pt_slot" });
+    if (pl.field.length < MAX_FIELD && pl.points >= 1) {
+      if (pl.slots >= 11 && pl.points >= 4 && pl.troops >= 4) applyCmd(1, { type: "deploy", uType: Math.random() < 0.5 ? "战斗机" : "轰炸机", initAtk: 4, initDef: 2 });
+      else if (pl.slots >= 9 && pl.points >= 2) applyCmd(1, { type: "deploy", uType: "坦克" });
+      else if (pl.slots >= 5 && pl.points >= 1) applyCmd(1, { type: "deploy", uType: "炮兵" });
+      else applyCmd(1, { type: "deploy", uType: "步兵", supply: pl.points >= 2 && Math.random() < 0.3 });
+    }
+    const infs = pl.field.filter(u => u.type === "步兵" && !u.supply);
+    if (infs.length >= 2) applyCmd(1, { type: "merge", src: infs[0].uid, dst: infs[1].uid });
+    const cands = pl.field.filter(u => !["总部", "战斗机", "轰炸机"].includes(u.type) && u.atk < 6);
+    if (cands.length && pl.troops >= 3) applyCmd(1, { type: "buff", uid: cands[0].uid, atk: Math.min(d === "hard" ? 5 : 3, pl.troops), def: pl.points >= 2 ? 1 : 0 });
+    [...pl.field].forEach(u => {
+      if (u.type !== "总部" && !u.fatigue && u.atk > 0 && state.frontline.length < MAX_FRONT && (!state.frontline.length || state.frontline[0].owner === 1)) {
+        applyCmd(1, { type: "move", uid: u.uid, zone: "frontline" });
+      }
+    });
+    [...state.frontline.filter(u => u.owner === 1 && !u.fatigue && !u.attacked && u.atk > 0), ...pl.field.filter(u => u.type !== "总部" && !u.fatigue && !u.attacked && u.atk > 0)].forEach(u => {
+      if (state.phase !== "combat") return;
+      for (let tgt of [...state.frontline.filter(e => e.owner === 0), ...state.players[0].field]) {
+        let b = state.players[1].points;
+        applyCmd(1, { type: "attack", att: u.uid, dfn: tgt.uid });
+        if (state.players[1].points < b) break;
+      }
+    });
+    if (state.phase === "combat") advanceTurn();
+    render();
+  }
+
+  // ==================== 拖拽弧形箭头 ====================
+  function setHint(t) { document.getElementById("lbl-hint").textContent = t || ""; }
+  function drawArrow(x1, y1, x2, y2, colorKey) {
+    const svg = document.getElementById("arrow-svg"), path = document.getElementById("arrow-path");
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    if (dist < 16) { svg.style.display = "none"; return; }
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const bend = Math.min(40, dist * 0.15) * (x2 >= x1 ? 1 : -1);
+    const cx = mx + (-(y2 - y1) / dist) * bend, cy = my + ((x2 - x1) / dist) * bend;
+    const colMap = { warn: "#fbbf24", danger: "#f87171", mp: "#60a5fa", hp: "#34d399" };
+    path.setAttribute("d", `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`);
+    path.setAttribute("stroke", colMap[colorKey] || "#fbbf24");
+    path.setAttribute("marker-end", `url(#arrowhead-${colorKey || "warn"})`);
+    svg.style.display = "block";
+  }
+  function hideArrow() {
+    document.getElementById("arrow-svg").style.display = "none";
+    document.getElementById("drag-tooltip").style.display = "none";
+    document.querySelectorAll(".drop-valid,.drop-attack,.drag-over").forEach(el => el.classList.remove("drop-valid", "drop-attack", "drag-over"));
+  }
+
+  window.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const tip = document.getElementById("drag-tooltip");
+    tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; tip.style.display = "block";
+    document.querySelectorAll(".drop-valid,.drop-attack,.drag-over").forEach(el => el.classList.remove("drop-valid", "drop-attack", "drag-over"));
+    const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+
+    if (drag.mode === "hand") {
+      const inZone = elUnder && (elUnder.closest("#my-box") || elUnder.closest("#front-box"));
+      if (inZone) {
+        elUnder.closest(".panel").querySelector(".zone-box").classList.add("drag-over");
+        tip.textContent = AIR_UNITS.includes(drag.uType) ? `松开配置【${drag.uType}】攻防数值` : `松开部署【${drag.uType}】`;
+        drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "hp");
+      } else {
+        tip.textContent = `拖至我方阵线或点击部署【${drag.uType}】`;
+        drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "warn");
+      }
+      return;
+    }
+
+    const cardEl = elUnder ? elUnder.closest(".unit-card") : null;
+    if (cardEl && Number(cardEl.dataset.uid) !== drag.uid) {
+      const tgtUid = Number(cardEl.dataset.uid), fSrc = findUnit(drag.uid), fTgt = findUnit(tgtUid), r = cardEl.getBoundingClientRect();
+      if (fTgt.owner === myRole) {
+        cardEl.classList.add("drop-valid");
+        if (fSrc.u.type === "步兵" && fTgt.u.type === "步兵") {
+          tip.textContent = (fSrc.u.supply || fTgt.u.supply) ? "❌ 补给步兵不可融合" : `🪖 融合步兵 → ${fSrc.u.atk + fTgt.u.atk}/${fSrc.u.def + fTgt.u.def}${(!fSrc.u.fatigue || !fTgt.u.fatigue) ? " (无视疲劳)" : ""}`;
+        } else tip.textContent = "仅同阵线非补给步兵可融合";
+        drawArrow(drag.sx, drag.sy, r.left + r.width / 2, r.top + r.height / 2, "warn");
+      } else {
+        cardEl.classList.add("drop-attack");
+        tip.textContent = `⚔️ 攻击【${fTgt.u.type}】`;
+        drawArrow(drag.sx, drag.sy, r.left + r.width / 2, r.top + r.height / 2, "danger");
+      }
+      return;
+    }
+    if (elUnder && elUnder.closest("#front-box")) { document.getElementById("front-field").classList.add("drag-over"); tip.textContent = "🚩 推进至共享前线"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "mp"); }
+    else if (elUnder && elUnder.closest("#my-box")) { document.getElementById("my-field").classList.add("drag-over"); tip.textContent = "🚩 撤回至支援阵线"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "mp"); }
+    else { tip.textContent = "拖向敌方目标攻击或阵线移动"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "warn"); }
+  });
+
+  window.addEventListener("pointerup", e => {
+    if (!drag) return;
+    const cur = drag; drag = null; hideArrow();
+    const dist = Math.hypot(e.clientX - cur.sx, e.clientY - cur.sy);
+    const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+    if (cur.mode === "hand") {
+      const inZone = elUnder && (elUnder.closest("#my-box") || elUnder.closest("#front-box"));
+      if (inZone || (cur.sy - e.clientY) > 40 || dist < 24) {
+        if (AIR_UNITS.includes(cur.uType)) openAirModal(cur.uType);
+        else dispatchCmd({ type: "deploy", uType: cur.uType, scout: opts.scout, supply: opts.supply, guard: opts.guard });
+      }
+      return;
+    }
+    const cardEl = elUnder ? elUnder.closest(".unit-card") : null;
+    if (cardEl && Number(cardEl.dataset.uid) !== cur.uid) {
+      const tgtUid = Number(cardEl.dataset.uid), fTgt = findUnit(tgtUid);
+      if (fTgt.owner === myRole) dispatchCmd({ type: "merge", src: cur.uid, dst: tgtUid });
+      else dispatchCmd({ type: "attack", att: cur.uid, dfn: tgtUid });
+      return;
+    }
+    if (elUnder && elUnder.closest("#front-box")) dispatchCmd({ type: "move", uid: cur.uid, zone: "frontline" });
+    else if (elUnder && elUnder.closest("#my-box")) dispatchCmd({ type: "move", uid: cur.uid, zone: "field" });
+  });
+
+  // ==================== 弹窗 ====================
+  function openAirModal(uType) {
+    const pl = state.players[myRole], maxDef = Math.max(1, pl.points - 1);
+    if (pl.points < 2) return setHint("部署飞机至少需 2 点指挥点");
+    document.getElementById("modal-box").innerHTML = `
+      <h3>${UNIT_SPECS[uType].icon} 预设【${uType}】初始攻防</h3>
+      <div class="field-grp"><label style="color:var(--danger)">初始攻击力 (1兵力=1攻 · 可用 ${pl.troops}):</label><input type="number" id="in-air-atk" min="0" max="${pl.troops}" value="${Math.min(4, pl.troops)}"></div>
+      <div class="field-grp"><label style="color:var(--mp)">初始防御力 (1点=1防 + 1部署费 · 上限 ${maxDef}):</label><input type="number" id="in-air-def" min="1" max="${maxDef}" value="${Math.min(2, maxDef)}"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="btn" id="m-cancel">取消</button><button type="button" class="btn" id="m-ok" style="background:var(--hp);color:var(--bg-main)">确认部署</button></div>`;
+    document.getElementById("modal-mask").style.display = "flex";
+    document.getElementById("m-cancel").onclick = closeModal;
+    document.getElementById("m-ok").onclick = () => {
+      const a = Number(document.getElementById("in-air-atk").value) || 0, d = Number(document.getElementById("in-air-def").value) || 1;
+      closeModal(); dispatchCmd({ type: "deploy", uType, initAtk: a, initDef: d });
+    };
+  }
+
+  function openBuffModal(uid) {
+    const f = findUnit(uid), pl = state.players[myRole];
+    if (!f || f.owner !== myRole || ["总部", "战斗机", "轰炸机"].includes(f.u.type)) return setHint("总部与飞机不可贴膜强化");
+    document.getElementById("modal-box").innerHTML = `
+      <h3>✨ 强化【${f.u.type}】(${f.u.atk}/${f.u.def})</h3>
+      <div class="field-grp"><label style="color:var(--danger)">加攻 (可用兵力 ${pl.troops}):</label><input type="number" id="in-b-atk" min="0" max="${pl.troops}" value="2"></div>
+      <div class="field-grp"><label style="color:var(--mp)">加防 (可用指挥点 ${pl.points}):</label><input type="number" id="in-b-def" min="0" max="${pl.points}" value="0"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="btn" id="m-cancel">取消</button><button type="button" class="btn" id="m-ok" style="background:var(--warn);color:var(--bg-main)">执行</button></div>`;
+    document.getElementById("modal-mask").style.display = "flex";
+    document.getElementById("m-cancel").onclick = closeModal;
+    document.getElementById("m-ok").onclick = () => {
+      const a = Number(document.getElementById("in-b-atk").value) || 0, d = Number(document.getElementById("in-b-def").value) || 0;
+      closeModal(); dispatchCmd({ type: "buff", uid, atk: a, def: d });
+    };
+  }
+
+  function openNavyModal(uid) {
+    const f = findUnit(uid), pl = state.players[myRole];
+    if (!f || f.owner === myRole || f.u.type === "总部") return setHint("海军仅可锁定敌方作战单位");
+    document.getElementById("modal-box").innerHTML = `
+      <h3>⚓ 锁定【${f.u.type}】(${f.u.atk}/${f.u.def})</h3>
+      <div class="field-grp"><label>投入指挥点 (可用 ${pl.points}):</label><input type="number" id="in-n-pts" min="1" max="${pl.points}" value="${Math.min(f.u.def, pl.points)}"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;"><button type="button" class="btn" id="m-cancel">取消</button><button type="button" class="btn" id="m-ok" style="background:var(--danger);color:var(--bg-main)">开火</button></div>`;
+    document.getElementById("modal-mask").style.display = "flex";
+    document.getElementById("m-cancel").onclick = closeModal;
+    document.getElementById("m-ok").onclick = () => {
+      const pts = Number(document.getElementById("in-n-pts").value) || 1;
+      closeModal(); dispatchCmd({ type: "navy", target: uid, pts });
+    };
+  }
+
+  function openHistory() {
+    document.getElementById("modal-box").innerHTML = `<h3>📜 战报记录</h3><div style="max-height:240px;overflow-y:auto;background:var(--bg-main);padding:10px;border-radius:4px;font-size:12px;line-height:1.6;">${state.logs.join("<br>")}</div><div style="text-align:right;margin-top:12px;"><button type="button" class="btn" id="m-cancel">关闭</button></div>`;
+    document.getElementById("modal-mask").style.display = "flex";
+    document.getElementById("m-cancel").onclick = closeModal;
+  }
+
+  // ==================== 战场渲染 ====================
+  function renderUnitCard(u) {
+    const isMine = u.owner === myRole, isHq = u.type === "总部", canAct = state.phase === "combat" && state.active === myRole && !passPending;
+    const ready = !isHq && isMine && canAct && !u.fatigue && !u.attacked;
+    let cls = "unit-card" + (isHq ? (isMine ? " hq-mine" : " hq-enemy") : (!isMine ? " enemy" : (ready ? " ready" : "")));
+    const icon = isHq ? "🏛️" : UNIT_SPECS[u.type].icon;
+    const stTxt = isHq ? "总部" : (u.fatigue ? "Zzz" : (u.attacked ? "已攻" : (isMine ? "就绪" : "敌军")));
+    const badges = [u.scout && "👁侦察", u.supply && "📦补给", u.guard && "🛡️守护"].filter(Boolean).join(" ");
+
+    const div = document.createElement("div");
+    div.className = cls; div.dataset.uid = u.uid;
+    div.innerHTML = `
+      <div class="u-top"><span>${icon}${u.type}</span><span style="color:${ready ? "var(--hp)" : "var(--dim)"}">${stTxt}</span></div>
+      <div class="u-mid">${isHq ? `<span style="color:${isMine ? "var(--hp)" : "var(--danger)"}">HP ${u.def}</span>` : `<span style="color:var(--danger)">${u.atk}</span> / <span style="color:var(--hp)">${u.def}</span>`}</div>
+      <div class="u-bot">${badges}</div>`;
+    div.addEventListener("pointerdown", () => {
+      if (!canAct) return;
+      if (pendingOrder === "buff") { pendingOrder = null; render(); openBuffModal(u.uid); return; }
+      if (pendingOrder === "navy") { pendingOrder = null; render(); openNavyModal(u.uid); return; }
+      if (!isMine || isHq) return;
+      const r = div.getBoundingClientRect();
+      drag = { mode: "unit", uid: u.uid, sx: r.left + r.width / 2, sy: r.top + r.height / 2 };
+    });
+    return div;
+  }
+
+  function render() {
+    const oppRole = 1 - myRole;
+    const pMe = state.players[myRole], pOpp = state.players[oppRole];
+    const canAct = state.phase === "combat" && state.active === myRole && !passPending;
+
+    document.getElementById("lbl-round").textContent = `第 ${Math.floor(state.turns / 2) + 1} 回合`;
+    document.getElementById("lbl-turn").textContent = state.phase === "ended" ? "对局结束" : `行动方：${state.names[state.active]}`;
+    document.getElementById("lbl-opp-name").textContent = `${state.names[oppRole]} (敌方)`;
+    document.getElementById("lbl-opp-stats").textContent = `HP ${Math.max(0, pOpp.field[0].def)}/${MAX_HP} | 点 ${pOpp.points} | 槽 ${pOpp.slots} | 兵力 ${pOpp.troops}`;
+    document.getElementById("opp-hp-bar").style.width = `${Math.max(0, pOpp.field[0].def / MAX_HP * 100)}%`;
+
+    document.getElementById("lbl-my-name").textContent = `${state.names[myRole]} (我方)`;
+    document.getElementById("lbl-my-stats").textContent = `HP ${Math.max(0, pMe.field[0].def)}/${MAX_HP} | 点 ${pMe.points} | 槽 ${pMe.slots} | 兵力 ${pMe.troops}`;
+    document.getElementById("my-hp-bar").style.width = `${Math.max(0, pMe.field[0].def / MAX_HP * 100)}%`;
+
+    document.getElementById("lbl-my-mp").textContent = pMe.points;
+    document.getElementById("lbl-my-slot").textContent = `槽: ${pMe.slots}`;
+    document.getElementById("lbl-log").textContent = state.lastLog;
+    setHint(pendingOrder === "buff" ? "✨ 点击要强化的己方单位" : (pendingOrder === "navy" ? "⚓ 点击要轰炸的敌方单位" : ""));
+
+    document.getElementById("btn-scout").className = "btn" + (opts.scout ? " active-scout" : "");
+    document.getElementById("btn-supply").className = "btn" + (opts.supply ? " active-supply" : "");
+    document.getElementById("btn-guard").className = "btn" + (opts.guard ? " active-guard" : "");
+
+    const oppF = document.getElementById("opp-field"); oppF.innerHTML = "";
+    pOpp.field.forEach(u => oppF.appendChild(renderUnitCard(u)));
+    const myF = document.getElementById("my-field"); myF.innerHTML = "";
+    pMe.field.forEach(u => myF.appendChild(renderUnitCard(u)));
+    const frF = document.getElementById("front-field"); frF.innerHTML = "";
+    state.frontline.forEach(u => frF.appendChild(renderUnitCard(u)));
+
+    const lblFr = document.getElementById("lbl-front-owner");
+    if (state.frontline.length) {
+      const md = calcMorale();
+      lblFr.textContent = (state.frontline[0].owner === myRole ? "我方控制" : "敌方控制") + (md > 0 ? ` · 士气伤 -${md}` : "");
+      lblFr.style.color = state.frontline[0].owner === myRole ? "var(--mp)" : "var(--danger)";
+    } else { lblFr.textContent = "空置"; lblFr.style.color = "var(--dim)"; }
+
+    const handEl = document.getElementById("hand-cards"); handEl.innerHTML = "";
+    UNIT_ORDER.forEach(uType => {
+      const req = UNIT_SPECS[uType].slot;
+      const unlocked = (pMe.slots < 1 && uType === "步兵") || pMe.slots >= req;
+      const isAir = AIR_UNITS.includes(uType);
+      const useS = opts.scout && ["步兵", "坦克"].includes(uType);
+      const useG = opts.guard && ["步兵", "坦克"].includes(uType);
+      const useSup = opts.supply && uType === "步兵";
+      const cost = (isAir ? 2 : 1) + (useS ? 2 : 0) + (useSup ? 1 : 0) + (useG ? 1 : 0);
+      const ok = canAct && unlocked && pMe.points >= cost && pMe.field.length < MAX_FIELD;
+
+      const c = document.createElement("div");
+      c.className = "hand-card" + (ok ? "" : " disabled");
+      if (ok) c.style.borderColor = UNIT_SPECS[uType].color;
+      const tags = [useS && "侦察", useSup && "补给", useG && "守护"].filter(Boolean).join("+");
+      c.innerHTML = `
+        <div style="font-size:12px;font-weight:bold;">${UNIT_SPECS[uType].icon}${uType}</div>
+        <div style="font-size:11px;color:var(--mp);font-weight:bold;">${isAir ? `设值 · ${req}槽` : `${cost}点 · ${req}槽`}</div>
+        <div style="font-size:10px;color:${tags ? "var(--warn)" : "var(--dim)"};">${tags || (isAir ? "预设攻防" : "0/1")}</div>`;
+      if (ok) c.addEventListener("pointerdown", () => { pendingOrder = null; const r = c.getBoundingClientRect(); drag = { mode: "hand", uType, sx: r.left + r.width / 2, sy: r.top + r.height / 2 }; });
+      handEl.appendChild(c);
+    });
+
+    const buffOk = canAct && (pMe.troops > 0 || pMe.points > 0);
+    const bCard = document.createElement("div");
+    bCard.className = "hand-card" + (buffOk ? "" : " disabled") + (pendingOrder === "buff" ? " order-active" : "");
+    bCard.innerHTML = `<div style="font-size:12px;font-weight:bold;color:var(--warn)">✨贴膜</div><div style="font-size:11px;color:var(--sub)">加攻/防</div><div style="font-size:10px;color:var(--dim)">禁飞机</div>`;
+    if (buffOk) bCard.onclick = () => { pendingOrder = pendingOrder === "buff" ? null : "buff"; render(); };
+    handEl.appendChild(bCard);
+
+    const navyOk = canAct && pMe.slots >= NAVY_SLOT && pMe.points >= 1;
+    const nCard = document.createElement("div");
+    nCard.className = "hand-card" + (navyOk ? "" : " disabled") + (pendingOrder === "navy" ? " order-active" : "");
+    nCard.innerHTML = `<div style="font-size:12px;font-weight:bold;color:#38bdf8">⚓海军</div><div style="font-size:11px;color:var(--sub)">${NAVY_SLOT} 槽</div><div style="font-size:10px;color:var(--dim)">1点=1伤</div>`;
+    if (navyOk) nCard.onclick = () => { pendingOrder = pendingOrder === "navy" ? null : "navy"; render(); };
+    handEl.appendChild(nCard);
+
+    document.getElementById("btn-trade").disabled = !(canAct && pMe.points >= 1);
+    document.getElementById("btn-destroy").disabled = !canAct;
+    document.getElementById("btn-end").disabled = !canAct;
+    document.getElementById("btn-surrender").disabled = state.phase !== "combat";
+
+    const bottomBar = document.getElementById("bottom-bar"), overlay = document.getElementById("overlay-bar");
+    if (state.phase === "ended") {
+      const winIdx = state.players[0].field[0].def > 0 ? 0 : 1;
+      if (!statRecorded && (gameMode === "ai" || gameMode === "host" || gameMode === "join")) {
+        statRecorded = true;
+        const key = gameMode === "ai" ? "ai" : "online";
+        if (winIdx === myRole) profile.stats[key].w++; else profile.stats[key].l++;
+        saveProfile();
+      }
+      bottomBar.classList.add("hidden"); overlay.classList.remove("hidden");
+      overlay.innerHTML = `<span style="font-size:16px;font-weight:bold;color:var(--warn)">${state.names[winIdx]} 获胜！</span>` +
+        (gameMode !== "join" ? `<button type="button" class="btn" id="ov-again" style="background:var(--hp);color:var(--bg-main);padding:8px 16px;">再来一局</button>` : "") +
+        `<button type="button" class="btn" id="ov-menu" style="padding:8px 16px;">返回菜单</button>`;
+      if (document.getElementById("ov-again")) document.getElementById("ov-again").onclick = () => startGame(gameMode);
+      document.getElementById("ov-menu").onclick = backToMenu;
+    } else if (gameMode === "local" && passPending) {
+      bottomBar.classList.add("hidden"); overlay.classList.remove("hidden");
+      overlay.innerHTML = `<button type="button" class="btn" id="ov-pass" style="padding:12px 24px;font-size:14px;">请交给【${state.names[state.active]}】· 点击继续</button>`;
+      document.getElementById("ov-pass").onclick = () => { passPending = false; render(); };
     } else {
-      if (["炮兵", "战斗机", "轰炸机"].includes(fa.u.type) && fa.zone === "field" && fd.zone !== "frontline") return setHint("后排远程仅可打击前线");
-      if (["步兵", "坦克"].includes(fa.u.type) && fa.zone === "field" && fd.zone === "field" && state.frontline.some(u => u.owner === opp)) return setHint("前线有敌军阻挡");
-      if (!canAttackType(fa.u.type, fd.u.type)) return setHint(`${fa.u.type} 无法攻击 ${fd.u.type}`);
-      if (!fd.u.guard && guardBlock(fd.zone, opp)) return setHint("必须优先攻击【守护】目标");
+      overlay.classList.add("hidden"); bottomBar.classList.remove("hidden");
     }
-    let cost = 1 + (["坦克", "战斗机", "轰炸机"].includes(fa.u.type) ? 1 : 0) + (pl.slots < 0 ? Math.abs(pl.slots) : 0);
-    if (pl.points < cost) return setHint(`攻击需 ${cost} 点`); pl.points -= cost; fa.u.attacked = true; fa.u.fatigue = true; const dmg = fa.u.atk, retal = (["炮兵", "战斗机"].includes(fa.u.type) \vert{}\vert{} fd.u.type === "总部") ? 0 : fd.u.atk; fd.u.def -= dmg; fa.u.def -= retal; if (fa.u.type === "轰炸机") fa.u.def -= 1; logMsg(fd.u.type === "总部" ? `💥 ${pName}【${fa.u.type}】直击总部 -${dmg} HP` : `⚔️ ${pName}【${fa.u.type}】攻【${fd.u.type}】(${dmg}伤/受${retal}反)`); if (fd.u.def <= 0 && fd.u.type !== "总部") killUnit(fd.u, fd.zone); if (fa.u.def <= 0 && fa.u.type !== "总部") killUnit(fa.u, fa.zone); checkWin(); }  else if (cmd.type === "trade_pt_slot") { if (pl.points < 1) return; pl.points--; pl.slots++; logMsg(`🔄 ${pName} 点换槽 → ${pl.slots} 槽`); } else if (cmd.type === "trade_slot_pt") { pl.slots--; pl.points++; logMsg(`💣 ${pName} 炸槽换点 → ${pl.slots} 槽`); } else if (cmd.type === "end_turn") { advanceTurn(); } }  function killUnit(u, zone) { if (u.type === "总部") return; if (zone === "field") state.players[u.owner].field = state.players[u.owner].field.filter(x => x.uid !== u.uid); else state.frontline = state.frontline.filter(x => x.uid !== u.uid); if (u.type === "轰炸机" && zone === "field" && u.atk > 0) { state.players[u.owner].troops += u.atk; logMsg(`☠️ 轰炸机后排坠毁，返还 ${u.atk} 兵力`);
   }
-}
-
-function checkWin() {
-  if (state.players[0].field[0].def <= 0 || state.players[1].field[0].def <= 0) state.phase = "ended";
-}
-
-function advanceTurn() {
-  state.turns++;
-  state.active = 1 - state.active;
-  const nxt = state.active, pl = state.players[nxt];
-  if (pl.slots > 0 && pl.points < pl.slots) pl.points = pl.slots;
-  pl.field.forEach(u => { if (u.type !== "总部") { u.fatigue = false; u.attacked = false; } });
-  state.frontline.forEach(u => { if (u.owner === nxt) { u.fatigue = false; u.attacked = false; } });
-  if (state.frontline.length && state.frontline[0].owner !== nxt) {
-    const md = calcMorale();
-    if (md > 0) { state.players[nxt].field[0].def -= md; logMsg(`⚠️ 前线士气伤害：${state.names[nxt]} -${md} HP`); }
-  }
-  if (pl.troops <= 0 && (pl.field.some(u => u.type !== "总部") || state.frontline.some(u => u.owner === nxt))) {
-    state.players[nxt].field[0].def -= 2; logMsg(`⚠️ 兵力枯竭，总部 -2 HP`);
-  }
-  checkWin();
-  if (state.phase === "combat") {
-    logMsg(`${state.names[nxt]} 回合 (点:${pl.points} / 槽:${pl.slots})`); if (gameMode === "local") { myRole = nxt; passPending = true; } } }  function surrenderGame() { if (!confirm("确定投降吗？")) return; const loser = gameMode === "local" ? state.active : myRole; state.players[loser].field[0].def = 0; state.phase = "ended"; logMsg(`🏳️ ${state.names[loser]} 投降`);
-  if (gameMode === "host" && dc && dc.readyState === "open") dc.send(JSON.stringify({ type: "sync", state }));
-  render();
-}
-
-function runAi() {
-  if (state.phase !== "combat" || state.active !== 1) return;
-  const pl = state.players[1], d = profile.diff;
-  if (pl.slots < 5 && pl.points >= 2 && Math.random() < (d === "easy" ? 0.4 : 0.75)) applyCmd(1, { type: "trade_pt_slot" });
-  if (pl.field.length < MAX_FIELD && pl.points >= 1) {
-    if (pl.slots >= 11 && pl.points >= 4 && pl.troops >= 4) applyCmd(1, { type: "deploy", uType: Math.random() < 0.5 ? "战斗机" : "轰炸机", initAtk: 4, initDef: 2 });
-    else if (pl.slots >= 9 && pl.points >= 2) applyCmd(1, { type: "deploy", uType: "坦克" });
-    else if (pl.slots >= 5 && pl.points >= 1) applyCmd(1, { type: "deploy", uType: "炮兵" });
-    else applyCmd(1, { type: "deploy", uType: "步兵", supply: pl.points >= 2 && Math.random() < 0.3 });
-  }
-  const infs = pl.field.filter(u => u.type === "步兵" && !u.supply);
-  if (infs.length >= 2) applyCmd(1, { type: "merge", src: infs[0].uid, dst: infs[1].uid });
-  const cands = pl.field.filter(u => !["总部", "战斗机", "轰炸机"].includes(u.type) && u.atk < 6);
-  if (cands.length && pl.troops >= 3) applyCmd(1, { type: "buff", uid: cands[0].uid, atk: Math.min(d === "hard" ? 5 : 3, pl.troops), def: pl.points >= 2 ? 1 : 0 });
-  [...pl.field].forEach(u => {
-    if (u.type !== "总部" && !u.fatigue && u.atk > 0 && state.frontline.length < MAX_FRONT && (!state.frontline.length || state.frontline[0].owner === 1)) {
-      applyCmd(1, { type: "move", uid: u.uid, zone: "frontline" });
-    }
-  });
-  [...state.frontline.filter(u => u.owner === 1 && !u.fatigue && !u.attacked && u.atk > 0), ...pl.field.filter(u => u.type !== "总部" && !u.fatigue && !u.attacked && u.atk > 0)].forEach(u => {
-    if (state.phase !== "combat") return;
-    for (let tgt of [...state.frontline.filter(e => e.owner === 0), ...state.players[0].field]) {
-      let b = state.players[1].points;
-      applyCmd(1, { type: "attack", att: u.uid, dfn: tgt.uid });
-      if (state.players[1].points < b) break;
-    }
-  });
-  if (state.phase === "combat") advanceTurn();
-  render();
-}
-
-// ==================== 拖拽弧形箭头 ====================
-function setHint(t) { document.getElementById("lbl-hint").textContent = t || ""; }
-function drawArrow(x1, y1, x2, y2, colorKey) {
-  const path = document.getElementById("arrow-path");
-  const dist = Math.hypot(x2 - x1, y2 - y1);
-  if (dist < 16) { path.style.display = "none"; return; }
-  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-  const bend = Math.min(40, dist * 0.15) * (x2 >= x1 ? 1 : -1);
-  const cx = mx + (-(y2 - y1) / dist) * bend, cy = my + ((x2 - x1) / dist) * bend;
-  const colMap = { warn: "#fbbf24", danger: "#f87171", mp: "#60a5fa", hp: "#34d399" };
-  path.setAttribute("d", `M ${x1}${y1} Q ${cx}${cy} ${x2}${y2}`);
-  path.setAttribute("stroke", colMap[colorKey] || "#fbbf24");
-  path.setAttribute("marker-end", `url(#arrowhead-${colorKey \vert{}\vert{} "warn"})`); path.style.display = "block"; } function hideArrow() { document.getElementById("arrow-path").style.display = "none"; document.getElementById("drag-tooltip").style.display = "none"; document.querySelectorAll(".drop-valid,.drop-attack,.drag-over").forEach(el => el.classList.remove("drop-valid", "drop-attack", "drag-over")); }  window.addEventListener("pointermove", e => { if (!drag) return; const tip = document.getElementById("drag-tooltip"); tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; tip.style.display = "block"; document.querySelectorAll(".drop-valid,.drop-attack,.drag-over").forEach(el => el.classList.remove("drop-valid", "drop-attack", "drag-over")); const elUnder = document.elementFromPoint(e.clientX, e.clientY);  if (drag.mode === "hand") { const inZone = elUnder && (elUnder.closest("#my-box") \vert{}\vert{} elUnder.closest("#front-box")); if (inZone) { elUnder.closest(".panel").querySelector(".zone-box").classList.add("drag-over"); tip.textContent = AIR_UNITS.includes(drag.uType) ? `松开配置【${drag.uType}】攻防数值` : `松开部署【${drag.uType}】`; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "hp"); } else { tip.textContent = `拖至我方阵线或点击部署【${drag.uType}】`;
-      drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "warn");
-    }
-    return;
-  }
-
-  const cardEl = elUnder ? elUnder.closest(".unit-card") : null;
-  if (cardEl && Number(cardEl.dataset.uid) !== drag.uid) {
-    const tgtUid = Number(cardEl.dataset.uid);
-    const fSrc = findUnit(drag.uid), fTgt = findUnit(tgtUid);
-    const r = cardEl.getBoundingClientRect();
-    if (fTgt.owner === myRole) {
-      cardEl.classList.add("drop-valid");
-      if (fSrc.u.type === "步兵" && fTgt.u.type === "步兵") {
-        tip.textContent = (fSrc.u.supply || fTgt.u.supply) ? "❌ 补给步兵不可融合" : `🪖 融合步兵 → ${fSrc.u.atk + fTgt.u.atk}/${fSrc.u.def + fTgt.u.def}${(!fSrc.u.fatigue \vert{}\vert{} !fTgt.u.fatigue) ? " (无视疲劳)" : ""}`; } else tip.textContent = "仅同阵线非补给步兵可融合"; drawArrow(drag.sx, drag.sy, r.left + r.width / 2, r.top + r.height / 2, "warn"); } else { cardEl.classList.add("drop-attack"); tip.textContent = `⚔️ 攻击【${fTgt.u.type}】`;
-      drawArrow(drag.sx, drag.sy, r.left + r.width / 2, r.top + r.height / 2, "danger");
-    }
-    return;
-  }
-  if (elUnder && elUnder.closest("#front-box")) { document.getElementById("front-field").classList.add("drag-over"); tip.textContent = "🚩 推进至共享前线"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "mp"); }
-  else if (elUnder && elUnder.closest("#my-box")) { document.getElementById("my-field").classList.add("drag-over"); tip.textContent = "🚩 撤回至支援阵线"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "mp"); }
-  else { tip.textContent = "拖向敌方目标攻击或阵线移动"; drawArrow(drag.sx, drag.sy, e.clientX, e.clientY, "warn"); }
 });
-
-window.addEventListener("pointerup", e => {
-  if (!drag) return;
-  const cur = drag; drag = null; hideArrow();
-  const dist = Math.hypot(e.clientX - cur.sx, e.clientY - cur.sy);
-  const elUnder = document.elementFromPoint(e.clientX, e.clientY);
-  if (cur.mode === "hand") {
-    const inZone = elUnder && (elUnder.closest("#my-box") || elUnder.closest("#front-box"));
-    if (inZone || (cur.sy - e.clientY) > 40 || dist < 24) {
-      if (AIR_UNITS.includes(cur.uType)) openAirModal(cur.uType);
-      else dispatchCmd({ type: "deploy", uType: cur.uType, scout: opts.scout, supply: opts.supply, guard: opts.guard });
-    }
-    return;
-  }
-  const cardEl = elUnder ? elUnder.closest(".unit-card") : null;
-  if (cardEl && Number(cardEl.dataset.uid) !== cur.uid) {
-    const tgtUid = Number(cardEl.dataset.uid), fTgt = findUnit(tgtUid);
-    if (fTgt.owner === myRole) dispatchCmd({ type: "merge", src: cur.uid, dst: tgtUid });
-    else dispatchCmd({ type: "attack", att: cur.uid, dfn: tgtUid });
-    return;
-  }
-  if (elUnder && elUnder.closest("#front-box")) dispatchCmd({ type: "move", uid: cur.uid, zone: "frontline" });
-  else if (elUnder && elUnder.closest("#my-box")) dispatchCmd({ type: "move", uid: cur.uid, zone: "field" });
-});
-
-// ==================== 弹窗 ====================
-function closeModal() { document.getElementById("modal-mask").style.display = "none"; }
-function openAirModal(uType) {
-  const pl = state.players[myRole], maxDef = Math.max(1, pl.points - 1);
-  if (pl.points < 2) return setHint("部署飞机至少需 2 点指挥点");
-  document.getElementById("modal-box").innerHTML = `
-    <h3>${UNIT_SPECS[uType].icon} 预设【${uType}】初始攻防</h3>
-    <div class="field-grp"><label style="color:var(--danger)">初始攻击力 (1兵力=1攻 · 可用 ${pl.troops}):</label><input type="number" id="in-air-atk" min="0" max="${pl.troops}" value="${Math.min(4, pl.troops)}"></div>
-    <div class="field-grp"><label style="color:var(--mp)">初始防御力 (1点=1防 + 1部署费 · 上限 ${maxDef}):</label><input type="number" id="in-air-def" min="1" max="${maxDef}" value="${Math.min(2, maxDef)}"></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="btn" onclick="closeModal()">取消</button><button class="btn" style="background:var(--hp);color:var(--bg-main)" onclick="confirmAir('${uType}')">确认部署</button></div>`;
-  document.getElementById("modal-mask").style.display = "flex";
-}
-function confirmAir(uType) {
-  const a = Number(document.getElementById("in-air-atk").value) || 0, d = Number(document.getElementById("in-air-def").value) || 1;
-  closeModal(); dispatchCmd({ type: "deploy", uType, initAtk: a, initDef: d });
-}
-function openBuffModal(uid) {
-  const f = findUnit(uid), pl = state.players[myRole];
-  if (!f || f.owner !== myRole || ["总部", "战斗机", "轰炸机"].includes(f.u.type)) return setHint("总部与飞机不可贴膜强化");
-  document.getElementById("modal-box").innerHTML = `
-    <h3>✨ 强化【${f.u.type}】(${f.u.atk}/${f.u.def})</h3>
-    <div class="field-grp"><label style="color:var(--danger)">加攻 (可用兵力 ${pl.troops}):</label><input type="number" id="in-b-atk" min="0" max="${pl.troops}" value="2"></div>
-    <div class="field-grp"><label style="color:var(--mp)">加防 (可用指挥点 ${pl.points}):</label><input type="number" id="in-b-def" min="0" max="${pl.points}" value="0"></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="btn" onclick="closeModal()">取消</button><button class="btn" style="background:var(--warn);color:var(--bg-main)" onclick="confirmBuff(${uid})">执行</button></div>`;
-  document.getElementById("modal-mask").style.display = "flex";
-}
-function confirmBuff(uid) {
-  const a = Number(document.getElementById("in-b-atk").value) || 0, d = Number(document.getElementById("in-b-def").value) || 0;
-  closeModal(); dispatchCmd({ type: "buff", uid, atk: a, def: d });
-}
-function openNavyModal(uid) {
-  const f = findUnit(uid), pl = state.players[myRole];
-  if (!f || f.owner === myRole || f.u.type === "总部") return setHint("海军仅可锁定敌方作战单位");
-  document.getElementById("modal-box").innerHTML = `
-    <h3>⚓ 锁定【${f.u.type}】(${f.u.atk}/${f.u.def})</h3>
-    <div class="field-grp"><label>投入指挥点 (可用 ${pl.points}):</label><input type="number" id="in-n-pts" min="1" max="${pl.points}" value="${Math.min(f.u.def, pl.points)}"></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;"><button class="btn" onclick="closeModal()">取消</button><button class="btn" style="background:var(--danger);color:var(--bg-main)" onclick="confirmNavy(${uid})">开火</button></div>`;
-  document.getElementById("modal-mask").style.display = "flex";
-}
-function confirmNavy(uid) {
-  const pts = Number(document.getElementById("in-n-pts").value) || 1;
-  closeModal(); dispatchCmd({ type: "navy", target: uid, pts });
-}
-function openHistory() {
-  document.getElementById("modal-box").innerHTML = `<h3>📜 战报记录</h3><div style="max-height:240px;overflow-y:auto;background:var(--bg-main);padding:10px;border-radius:4px;font-size:12px;line-height:1.6;">${state.logs.join("<br>")}</div><div style="text-align:right;margin-top:12px;"><button class="btn" onclick="closeModal()">关闭</button></div>`;
-  document.getElementById("modal-mask").style.display = "flex";
-}
-
-// ==================== 战场渲染 ====================
-function renderUnitCard(u) {
-  const isMine = u.owner === myRole, isHq = u.type === "总部", canAct = state.phase === "combat" && state.active === myRole && !passPending;
-  const ready = !isHq && isMine && canAct && !u.fatigue && !u.attacked;
-  let cls = "unit-card" + (isHq ? (isMine ? " hq-mine" : " hq-enemy") : (!isMine ? " enemy" : (ready ? " ready" : "")));
-  const icon = isHq ? "🏛️" : UNIT_SPECS[u.type].icon;
-  const stTxt = isHq ? "总部" : (u.fatigue ? "Zzz" : (u.attacked ? "已攻" : (isMine ? "就绪" : "敌军")));
-  const badges = [u.scout && "👁侦察", u.supply && "📦补给", u.guard && "🛡️守护"].filter(Boolean).join(" ");
-
-  const div = document.createElement("div");
-  div.className = cls; div.dataset.uid = u.uid;
-  div.innerHTML = `
-    <div class="u-top"><span>${icon}${u.type}</span><span style="color:${ready ? "var(--hp)" : "var(--dim)"}">${stTxt}</span></div>
-    <div class="u-mid">${isHq ? `<span style="color:${isMine ? "var(--hp)" : "var(--danger)"}">HP ${u.def}</span>` : `<span style="color:var(--danger)">${u.atk}</span> / <span style="color:var(--hp)">${u.def}</span>`}</div>
-    <div class="u-bot">${badges}</div>`;
-  div.addEventListener("pointerdown", () => {
-    if (!canAct) return;
-    if (pendingOrder === "buff") { pendingOrder = null; render(); openBuffModal(u.uid); return; }
-    if (pendingOrder === "navy") { pendingOrder = null; render(); openNavyModal(u.uid); return; }
-    if (!isMine || isHq) return;
-    const r = div.getBoundingClientRect();
-    drag = { mode: "unit", uid: u.uid, sx: r.left + r.width / 2, sy: r.top + r.height / 2 };
-  });
-  return div;
-}
-
-function render() {
-  const oppRole = 1 - myRole;
-  const pMe = state.players[myRole], pOpp = state.players[oppRole];
-  const canAct = state.phase === "combat" && state.active === myRole && !passPending;
-
-  document.getElementById("lbl-round").textContent = `第 ${Math.floor(state.turns / 2) + 1} 回合`; document.getElementById("lbl-turn").textContent = state.phase === "ended" ? "对局结束" : `行动方：${state.names[state.active]}`;
-
-  document.getElementById("lbl-opp-name").textContent = `${state.names[oppRole]} (敌方)`; document.getElementById("lbl-opp-stats").textContent = `HP ${Math.max(0, pOpp.field[0].def)}/${MAX_HP} \vert{} 点 ${pOpp.points} | 槽 ${pOpp.slots} \vert{} 兵力 ${pOpp.troops}`;
-  document.getElementById("opp-hp-bar").style.width = `${Math.max(0, pOpp.field[0].def / MAX_HP * 100)}\%`;  document.getElementById("lbl-my-name").textContent = `${state.names[myRole]} (我方)`;
-  document.getElementById("lbl-my-stats").textContent = `HP ${Math.max(0, pMe.field[0].def)}/${MAX_HP} | 点 ${pMe.points} \vert{} 槽 ${pMe.slots} | 兵力 ${pMe.troops}`; document.getElementById("my-hp-bar").style.width = `${Math.max(0, pMe.field[0].def / MAX_HP * 100)}%`;
-
-  document.getElementById("lbl-my-mp").textContent = pMe.points;
-  document.getElementById("lbl-my-slot").textContent = `槽: ${pMe.slots}`; document.getElementById("lbl-log").textContent = state.lastLog; setHint(pendingOrder === "buff" ? "✨ 点击要强化的己方单位" : (pendingOrder === "navy" ? "⚓ 点击要轰炸的敌方单位" : ""));  document.getElementById("btn-scout").className = "btn" + (opts.scout ? " active-scout" : ""); document.getElementById("btn-supply").className = "btn" + (opts.supply ? " active-supply" : ""); document.getElementById("btn-guard").className = "btn" + (opts.guard ? " active-guard" : "");  const oppF = document.getElementById("opp-field"); oppF.innerHTML = ""; pOpp.field.forEach(u => oppF.appendChild(renderUnitCard(u))); const myF = document.getElementById("my-field"); myF.innerHTML = ""; pMe.field.forEach(u => myF.appendChild(renderUnitCard(u))); const frF = document.getElementById("front-field"); frF.innerHTML = ""; state.frontline.forEach(u => frF.appendChild(renderUnitCard(u)));  const lblFr = document.getElementById("lbl-front-owner"); if (state.frontline.length) { const md = calcMorale(); lblFr.textContent = (state.frontline[0].owner === myRole ? "我方控制" : "敌方控制") + (md > 0 ? ` · 士气伤 -${md}` : "");
-    lblFr.style.color = state.frontline[0].owner === myRole ? "var(--mp)" : "var(--danger)";
-  } else { lblFr.textContent = "空置"; lblFr.style.color = "var(--dim)"; }
-
-  const handEl = document.getElementById("hand-cards"); handEl.innerHTML = "";
-  UNIT_ORDER.forEach(uType => {
-    const req = UNIT_SPECS[uType].slot;
-    const unlocked = (pMe.slots < 1 && uType === "步兵") || pMe.slots >= req;
-    const isAir = AIR_UNITS.includes(uType);
-    const useS = opts.scout && ["步兵", "坦克"].includes(uType);
-    const useG = opts.guard && ["步兵", "坦克"].includes(uType);
-    const useSup = opts.supply && uType === "步兵";
-    const cost = (isAir ? 2 : 1) + (useS ? 2 : 0) + (useSup ? 1 : 0) + (useG ? 1 : 0);
-    const ok = canAct && unlocked && pMe.points >= cost && pMe.field.length < MAX_FIELD;
-
-    const c = document.createElement("div");
-    c.className = "hand-card" + (ok ? "" : " disabled");
-    if (ok) c.style.borderColor = UNIT_SPECS[uType].color;
-    const tags = [useS && "侦察", useSup && "补给", useG && "守护"].filter(Boolean).join("+");
-    c.innerHTML = `
-      <div style="font-size:12px;font-weight:bold;">${UNIT_SPECS[uType].icon}${uType}</div>
-      <div style="font-size:11px;color:var(--mp);font-weight:bold;">${isAir ? `设值 · ${req}槽` : `${cost}点 · ${req}槽`}</div>
-      <div style="font-size:10px;color:${tags ? "var(--warn)" : "var(--dim)"};">${tags || (isAir ? "预设攻防" : "0/1")}</div>`;
-    if (ok) c.addEventListener("pointerdown", () => { pendingOrder = null; const r = c.getBoundingClientRect(); drag = { mode: "hand", uType, sx: r.left + r.width / 2, sy: r.top + r.height / 2 }; });
-    handEl.appendChild(c);
-  });
-
-  const buffOk = canAct && (pMe.troops > 0 || pMe.points > 0);
-  const bCard = document.createElement("div");
-  bCard.className = "hand-card" + (buffOk ? "" : " disabled") + (pendingOrder === "buff" ? " order-active" : "");
-  bCard.innerHTML = `<div style="font-size:12px;font-weight:bold;color:var(--warn)">✨贴膜</div><div style="font-size:11px;color:var(--sub)">加攻/防</div><div style="font-size:10px;color:var(--dim)">禁飞机</div>`;
-  if (buffOk) bCard.onclick = () => { pendingOrder = pendingOrder === "buff" ? null : "buff"; render(); };
-  handEl.appendChild(bCard);
-
-  const navyOk = canAct && pMe.slots >= NAVY_SLOT && pMe.points >= 1;
-  const nCard = document.createElement("div");
-  nCard.className = "hand-card" + (navyOk ? "" : " disabled") + (pendingOrder === "navy" ? " order-active" : "");
-  nCard.innerHTML = `<div style="font-size:12px;font-weight:bold;color:#38bdf8">⚓海军</div><div style="font-size:11px;color:var(--sub)">${NAVY_SLOT} 槽</div><div style="font-size:10px;color:var(--dim)">1点=1伤</div>`;
-  if (navyOk) nCard.onclick = () => { pendingOrder = pendingOrder === "navy" ? null : "navy"; render(); };
-  handEl.appendChild(nCard);
-
-  document.getElementById("btn-trade").disabled = !(canAct && pMe.points >= 1);
-  document.getElementById("btn-destroy").disabled = !canAct;
-  document.getElementById("btn-end").disabled = !canAct;
-  document.getElementById("btn-surrender").disabled = state.phase !== "combat";
-
-  const bottomBar = document.getElementById("bottom-bar"), overlay = document.getElementById("overlay-bar");
-  if (state.phase === "ended") {
-    const winIdx = state.players[0].field[0].def > 0 ? 0 : 1;
-    if (!statRecorded && (gameMode === "ai" || gameMode === "host" || gameMode === "join")) {
-      statRecorded = true;
-      const key = gameMode === "ai" ? "ai" : "online";
-      if (winIdx === myRole) profile.stats[key].w++; else profile.stats[key].l++;
-      saveProfile();
-    }
-    bottomBar.classList.add("hidden"); overlay.classList.remove("hidden");
-    overlay.innerHTML = `
-      <span style="font-size:16px;font-weight:bold;color:var(--warn)">${state.names[winIdx]} 获胜！</span>
-      ${gameMode !== "join" ? `<button class="btn" style="background:var(--hp);color:var(--bg-main);padding:8px 16px;" onclick="startGame('${gameMode}')">再来一局</button>` : ""}
-      <button class="btn" style="padding:8px 16px;" onclick="backToMenu()">返回菜单</button>`;
-  } else if (gameMode === "local" && passPending) {
-    bottomBar.classList.add("hidden"); overlay.classList.remove("hidden");
-    overlay.innerHTML = `<button class="btn" style="padding:12px 24px;font-size:14px;" onclick="passPending=false;render()">请交给【${state.names[state.active]}】· 点击继续</button>`;
-  } else {
-    overlay.classList.add("hidden"); bottomBar.classList.remove("hidden");
-  }
-}
-
-initMenu();
 </script>
 </body>
 </html>
