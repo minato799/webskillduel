@@ -95,7 +95,18 @@ jobs:
 
       - name: Configure Landscape & Fullscreen
         run: |
-          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape" android:theme="@android:style\/Theme.NoTitleBar.Fullscreen"/g' android/app/src/main/AndroidManifest.xml
+          python3 -c '
+          import xml.etree.ElementTree as ET
+          manifest = "android/app/src/main/AndroidManifest.xml"
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(manifest)
+          ns = "{http://schemas.android.com/apk/res/android}"
+          for act in tree.findall(".//activity"):
+              if act.get(ns + "name") == ".MainActivity":
+                  act.set(ns + "screenOrientation", "sensorLandscape")
+                  act.set(ns + "theme", "@style/AppTheme.NoActionBar")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          '
 
           cat << 'EOF' > android/app/src/main/res/values/styles.xml
           <?xml version="1.0" encoding="utf-8"?>
