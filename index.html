@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>战争模拟器</title>
-<link rel="icon" type="image/jpeg" href="icon.jpg">,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23181a1f'/><rect x='4' y='4' width='56' height='56' rx='11' fill='none' stroke='%23fbbf24' stroke-width='3'/><polygon points='32,12 48,28 32,52 16,28' fill='%2334d399'/></svg>">
+<link rel="icon" type="image/jpeg" href="icon.jpg">
 
 <style>
   :root {
@@ -20,7 +20,7 @@
   #menu-view { width: 1060px; max-width: 95vw; display: flex; flex-direction: column; gap: 14px; padding: 16px 0; position: relative; z-index: 10; }
   .menu-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
   .menu-title-wrap { display: flex; align-items: center; gap: 10px; }
-  .brand-emblem { width: 32px; height: 32px; background: var(--bg-panel); border: 2px solid var(--warn); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .brand-emblem { width: 32px; height: 32px; background: var(--bg-panel); border: 2px solid var(--warn); border-radius: 7px; object-fit: cover; }
   .menu-title { font-size: 24px; font-weight: bold; letter-spacing: 3px; }
   .menu-right-top { display: flex; align-items: center; gap: 12px; }
   .menu-stats { font-size: 13px; font-weight: bold; color: var(--hp); }
@@ -110,8 +110,9 @@
   .field-grp input, .field-grp textarea { width: 100%; background: var(--bg-main); border: 1px solid var(--border-hi); color: var(--text); padding: 6px 8px; font-size: 13px; font-weight: bold; border-radius: 4px; }
   .ladder-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
   .ladder-row:last-child { border-bottom: none; }
+
   .social-box {
-    margin-top: 8px; padding: 10px; background: var(--bg-elev);
+    margin-top: 4px; padding: 10px; background: var(--bg-elev);
     border: 1px solid var(--border-hi); border-radius: 6px; text-align: left;
   }
   .social-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; color: var(--sub); }
@@ -145,7 +146,7 @@
 <div id="menu-view">
   <div class="menu-header">
     <div class="menu-title-wrap">
-      <div class="brand-emblem">⚔️</div>
+      <img src="icon.jpg" alt="战争模拟器" class="brand-emblem">
       <div class="menu-title"> 战 争 模 拟 器 </div>
     </div>
     <div class="menu-right-top">
@@ -178,30 +179,22 @@
       </div>
 
       <div class="sec-lbl" style="margin-top:2px;">作战模式</div>
-      <!-- 好友社交模块 -->
-<div class="social-box">
-  <div class="social-header">
-    <span>👥 战友名录</span>
-    <span class="my-id-badge" id="btn-copy-my-id" title="点击复制我的短ID">我的ID: <b id="my-short-id">------</b> 📋</span>
-  </div>
-  <div class="friend-add-row">
-    <input type="text" id="input-friend-id" maxlength="6" placeholder="输入好友6位ID (如 A1B2C3)" />
-    <button id="btn-add-friend" style="padding: 6px 12px; background:#0284c7; color:#fff; border:none; border-radius:6px; cursor:pointer;">添加</button>
-  </div>
-  <div class="friend-list" id="friend-list-container">
-    <div style="color:#64748b; font-size:12px; text-align:center; padding:8px;">暂无好友，快把你的 6 位 ID 发给朋友吧</div>
-  </div>
-</div>
 
-<!-- 收到约战邀请弹窗 -->
-<div id="invite-toast">
-  <div style="font-size:15px; font-weight:bold; color:#fbbf24; margin-bottom:6px;">⚔️ 收到好友切磋邀请！</div>
-  <div id="invite-toast-text" style="font-size:13px; color:#e2e8f0; margin-bottom:12px;">玩家向你发起挑战</div>
-  <div style="display:flex; gap:10px; justify-content:center;">
-    <button id="btn-accept-invite" style="background:#22c55e; color:#052e16; font-weight:bold; border:none; padding:6px 16px; border-radius:6px; cursor:pointer;">接受并开战</button>
-    <button id="btn-decline-invite" style="background:#475569; color:#f8fafc; border:none; padding:6px 14px; border-radius:6px; cursor:pointer;">忽略</button>
-  </div>
-</div>
+      <!-- 好友社交模块 -->
+      <div class="social-box">
+        <div class="social-header">
+          <span>👥 战友名录</span>
+          <span class="my-id-badge" id="btn-copy-my-id" title="点击复制我的短ID">我的ID: <b id="my-short-id">------</b> 📋</span>
+        </div>
+        <div class="friend-add-row">
+          <input type="text" id="input-friend-id" maxlength="6" placeholder="输入好友6位ID (如 A1B2C3)" />
+          <button type="button" id="btn-add-friend" style="padding: 5px 10px; background:#0284c7; color:#fff; border:none; border-radius:4px; cursor:pointer; font-size:12px; font-weight:bold;">添加</button>
+        </div>
+        <div class="friend-list" id="friend-list-container">
+          <div style="color:var(--dim); font-size:11px; text-align:center; padding:6px;">暂无好友，快把你的 6 位 ID 发给朋友吧</div>
+        </div>
+      </div>
+
       <button type="button" class="mode-btn ranked-btn" id="btn-mode-match">⚡ 排位自动匹配 (搜寻同段位对手)</button>
       <div style="display:flex;gap:6px;">
         <button type="button" class="mode-btn" id="btn-mode-rank-host" style="flex:1;font-size:12px;">建房 (好友)</button>
@@ -215,6 +208,16 @@
       <div class="sec-lbl" style="font-size:14px;">兵种图鉴</div>
       <div class="codex-grid" id="codex-grid"></div>
     </div>
+  </div>
+</div>
+
+<!-- 收到约战邀请弹窗 -->
+<div id="invite-toast">
+  <div style="font-size:15px; font-weight:bold; color:#fbbf24; margin-bottom:6px;">⚔️ 收到好友切磋邀请！</div>
+  <div id="invite-toast-text" style="font-size:13px; color:#e2e8f0; margin-bottom:12px;">玩家向你发起挑战</div>
+  <div style="display:flex; gap:10px; justify-content:center;">
+    <button type="button" id="btn-accept-invite" style="background:#22c55e; color:#052e16; font-weight:bold; border:none; padding:6px 16px; border-radius:6px; cursor:pointer;">接受并开战</button>
+    <button type="button" id="btn-decline-invite" style="background:#475569; color:#f8fafc; border:none; padding:6px 14px; border-radius:6px; cursor:pointer;">忽略</button>
   </div>
 </div>
 
@@ -304,9 +307,9 @@
 <div class="modal-mask" id="modal-mask">
   <div class="modal" id="modal-box"></div>
 </div>
+
 <script>
 document.addEventListener("DOMContentLoaded", () => {
-  // 可选云端天梯与自动匹配配置（填入你的 Supabase URL 与 Key 即可启用云端全服榜单与自动匹配）
   const SUPABASE_URL = "https://shimpgkwrykjyvbrjdek.supabase.co";
   const SUPABASE_KEY = "sb_publishable_10AQiNdpDEViQ8Ebaf3T2g_0WcMA15V";
 
@@ -385,10 +388,20 @@ document.addEventListener("DOMContentLoaded", () => {
     try { localStorage.setItem("warfront_profile", JSON.stringify(profile)); } catch (e) {}
   }
 
+  function getMyShortId() {
+    if (!profile.uid) {
+      profile.uid = "cmd_" + Math.random().toString(36).slice(2, 10);
+      saveProfile();
+    }
+    return profile.uid.replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase().padStart(6, "X");
+  }
+  const MY_SHORT_ID = getMyShortId();
+  document.getElementById("my-short-id").textContent = MY_SHORT_ID;
+
   async function syncRankToCloud() {
     if (!SUPABASE_URL || !SUPABASE_KEY) return;
     try {
-      await fetch(`${SUPABASE_URL}/rest/v1/ladder`, {
+      await fetch(`${SUPABASE_URL}/rest/v1/ladder?on_conflict=id`, {
         method: "POST",
         headers: {
           apikey: SUPABASE_KEY,
@@ -398,15 +411,231 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         body: JSON.stringify({
           id: profile.uid,
+          short_id: MY_SHORT_ID,
           nickname: profile.nick || "无名指挥官",
           rank: profile.ranked.rank,
           stars: profile.ranked.stars,
           wins: profile.stats.online.w,
-          losses: profile.stats.online.l
+          losses: profile.stats.online.l,
+          last_seen: Date.now()
         })
       });
     } catch (e) {}
   }
+
+  // ==================== 好友系统与免复制约战 ====================
+  document.getElementById("btn-copy-my-id").addEventListener("click", () => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(MY_SHORT_ID).catch(() => {});
+    }
+    alert(`已复制你的 6 位指挥官 ID：${MY_SHORT_ID}\n发给好友即可互相添加并一键约战！`);
+  });
+
+  function loadFriends() {
+    try { return JSON.parse(localStorage.getItem("warfront_friends") || "[]"); } catch { return []; }
+  }
+  function saveFriends(list) {
+    localStorage.setItem("warfront_friends", JSON.stringify(list));
+  }
+
+  document.getElementById("btn-add-friend").addEventListener("click", async () => {
+    const input = document.getElementById("input-friend-id");
+    const code = input.value.trim().toUpperCase();
+    if (code.length !== 6) return alert("请输入完整的 6 位好友 ID！");
+    if (code === MY_SHORT_ID) return alert("不能添加自己为好友哦！");
+
+    const friends = loadFriends();
+    if (friends.some(f => f.short_id === code)) return alert("该玩家已经在你的好友列表中了！");
+
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/ladder?short_id=eq.${code}&select=id,short_id,nickname,rank,last_seen`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+      });
+      const rows = await res.json();
+      if (!rows || rows.length === 0) return alert("未找到该 ID！请确认好友已打开过网页并联网。");
+      const target = rows[0];
+      friends.push({ uid: target.id, short_id: target.short_id, nickname: target.nickname, rank: target.rank });
+      saveFriends(friends);
+      input.value = "";
+      refreshFriendsStatus();
+      alert(`成功添加战友：${target.nickname} (#${target.short_id})`);
+    } catch (err) {
+      alert("添加失败，请检查网络连接！");
+    }
+  });
+
+  async function refreshFriendsStatus() {
+    const container = document.getElementById("friend-list-container");
+    const friends = loadFriends();
+    if (friends.length === 0) {
+      container.innerHTML = `<div style="color:var(--dim);font-size:11px;text-align:center;padding:6px;">暂无好友，快把你的 6 位 ID 发给朋友吧</div>`;
+      return;
+    }
+
+    let onlineMap = {};
+    try {
+      const uids = friends.map(f => `"${f.uid}"`).join(",");
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/ladder?id=in.(${uids})&select=id,nickname,rank,last_seen`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+      });
+      const rows = await res.json();
+      if (Array.isArray(rows)) rows.forEach(r => { onlineMap[r.id] = r; });
+    } catch (e) {}
+
+    const now = Date.now();
+    container.innerHTML = friends.map(f => {
+      const live = onlineMap[f.uid];
+      const nick = live ? live.nickname : f.nickname;
+      const rank = live ? live.rank : (f.rank || 20);
+      const isOnline = live && (now - (live.last_seen || 0) < 35000);
+      return `
+        <div class="friend-item">
+          <div>
+            <span class="status-dot ${isOnline ? 'status-online' : 'status-offline'}"></span>
+            <strong>${nick}</strong>
+            <span style="color:var(--sub);font-size:11px;">(#${f.short_id} · ${rank}级)</span>
+          </div>
+          <div style="display:flex;gap:5px;align-items:center;">
+            ${isOnline
+              ? `<button type="button" onclick="inviteFriendToDuel('${f.uid}', '${nick.replace(/'/g, "")}')" style="background:var(--warn);color:var(--bg-main);font-weight:bold;border:none;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:11px;">⚔️ 约战</button>`
+              : `<span style="color:var(--dim);font-size:11px;">离线</span>`
+            }
+            <button type="button" onclick="removeFriend('${f.uid}')" title="删除" style="background:transparent;color:var(--dim);border:none;cursor:pointer;font-size:12px;">✕</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.removeFriend = function(uid) {
+    saveFriends(loadFriends().filter(f => f.uid !== uid));
+    refreshFriendsStatus();
+  };
+
+  window.inviteFriendToDuel = async function(targetUid, targetNick) {
+    saveNick();
+    if (pc) { try { pc.close(); } catch (e) {} pc = null; dc = null; }
+    const roomId = "inv_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    dc = pc.createDataChannel("warfront");
+    setupDataChannel(dc, true, false);
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await new Promise(r => {
+      if (pc.iceGatheringState === "complete") return r();
+      pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === "complete") r(); };
+      setTimeout(r, 2000);
+    });
+
+    await fetch(`${SUPABASE_URL}/rest/v1/match_queue`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: roomId,
+        host_uid: profile.uid,
+        host_nick: profile.nick || "指挥官",
+        rank: profile.ranked.rank || 20,
+        status: "invite",
+        target_uid: targetUid,
+        offer: JSON.stringify(pc.localDescription),
+        answer: "",
+        guest_nick: targetNick,
+        updated_at: Date.now()
+      })
+    });
+
+    alert(`已向【${targetNick}】发送约战邀请，请等待对方接受（30秒内有效）...`);
+
+    let tries = 0;
+    const pollTimer = setInterval(async () => {
+      tries++;
+      if (tries > 15) {
+        clearInterval(pollTimer);
+        fetch(`${SUPABASE_URL}/rest/v1/match_queue?id=eq.${roomId}`, {
+          method: "DELETE", headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+        });
+        return;
+      }
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/match_queue?id=eq.${roomId}&select=status,answer`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+      });
+      const rows = await res.json();
+      if (rows && rows[0] && rows[0].status === "accepted" && rows[0].answer) {
+        clearInterval(pollTimer);
+        await pc.setRemoteDescription(JSON.parse(rows[0].answer));
+        fetch(`${SUPABASE_URL}/rest/v1/match_queue?id=eq.${roomId}`, {
+          method: "DELETE", headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+        });
+      }
+    }, 2000);
+  };
+
+  let currentInviteRoom = null;
+  async function checkIncomingInvites() {
+    if (!SUPABASE_URL || !SUPABASE_KEY) return;
+    try {
+      const minTs = Date.now() - 30000;
+      const res = await fetch(
+        `${SUPABASE_URL}/rest/v1/match_queue?target_uid=eq.${profile.uid}&status=eq.invite&updated_at=gt.${minTs}&select=*`,
+        { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }
+      );
+      const rows = await res.json();
+      const toast = document.getElementById("invite-toast");
+      if (rows && rows.length > 0) {
+        currentInviteRoom = rows[0];
+        document.getElementById("invite-toast-text").textContent = `【${currentInviteRoom.host_nick}】(${currentInviteRoom.rank}级) 邀请你切磋！`;
+        toast.style.display = "block";
+      } else {
+        toast.style.display = "none";
+        currentInviteRoom = null;
+      }
+    } catch (e) {}
+  }
+
+  document.getElementById("btn-accept-invite").addEventListener("click", async () => {
+    if (!currentInviteRoom) return;
+    saveNick();
+    if (pc) { try { pc.close(); } catch (e) {} pc = null; dc = null; }
+    const room = currentInviteRoom;
+    document.getElementById("invite-toast").style.display = "none";
+
+    pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+    pc.ondatachannel = (ev) => {
+      dc = ev.channel;
+      setupDataChannel(dc, false, false);
+    };
+
+    await pc.setRemoteDescription(JSON.parse(room.offer));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await new Promise(r => {
+      if (pc.iceGatheringState === "complete") return r();
+      pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === "complete") r(); };
+      setTimeout(r, 2000);
+    });
+
+    await fetch(`${SUPABASE_URL}/rest/v1/match_queue?id=eq.${room.id}`, {
+      method: "PATCH",
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "accepted", answer: JSON.stringify(pc.localDescription), updated_at: Date.now() })
+    });
+  });
+
+  document.getElementById("btn-decline-invite").addEventListener("click", async () => {
+    document.getElementById("invite-toast").style.display = "none";
+    if (currentInviteRoom) {
+      await fetch(`${SUPABASE_URL}/rest/v1/match_queue?id=eq.${currentInviteRoom.id}`, {
+        method: "DELETE", headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }
+      });
+      currentInviteRoom = null;
+    }
+  });
+
+  syncRankToCloud();
+  refreshFriendsStatus();
+  setInterval(() => { syncRankToCloud(); refreshFriendsStatus(); }, 12000);
+  setInterval(checkIncomingInvites, 3000);
 
   let gameMode = "ai", isRankedMatch = false, myRole = 0, passPending = false, statRecorded = false, rankResultNote = "";
   let state = {}, opts = { scout: false, supply: false, guard: false };
@@ -498,7 +727,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.getElementById("in-nick").value = profile.nick || "";
-  document.getElementById("in-nick").addEventListener("change", saveNick);
+  document.getElementById("in-nick").addEventListener("change", () => { saveNick(); syncRankToCloud(); });
   document.querySelectorAll(".diff-btn").forEach(btn => {
     btn.addEventListener("click", () => setDiff(btn.dataset.d, true));
   });
@@ -595,7 +824,7 @@ document.addEventListener("DOMContentLoaded", () => {
   async function startAutoMatchmaking() {
     saveNick();
     if (!SUPABASE_URL || !SUPABASE_KEY) {
-      alert("当前尚未配置云端 Supabase 密钥，请先使用下方【建房 / 加入】进行 P2P 好友排位赛。");
+      alert("当前尚未配置云端 Supabase 密钥，请先使用下方【建房 / 加入】进行 P2P 好友对战。");
       return;
     }
 
@@ -716,7 +945,7 @@ document.addEventListener("DOMContentLoaded", () => {
     saveNick();
     const box = document.getElementById("modal-box");
     box.innerHTML = `
-      <h3>⚔️ 创建排位房间 (${profile.ranked.rank}级 ${profile.ranked.stars}星)</h3>
+      <h3>⚔️ 创建好友房间 (${profile.ranked.rank}级 ${profile.ranked.stars}星)</h3>
       <div class="field-grp"><label>1. 将下方邀请码复制发给对手：</label><textarea id="p2p-offer" rows="3" readonly>生成中...</textarea></div>
       <div class="field-grp"><label>2. 粘贴对手发回的应答码并连接：</label><textarea id="p2p-answer" rows="3" placeholder="在此粘贴对手的应答码"></textarea></div>
       <div style="display:flex;justify-content:flex-end;gap:8px;">
@@ -747,7 +976,7 @@ document.addEventListener("DOMContentLoaded", () => {
     saveNick();
     const box = document.getElementById("modal-box");
     box.innerHTML = `
-      <h3>⚔️ 加入排位房间 (${profile.ranked.rank}级 ${profile.ranked.stars}星)</h3>
+      <h3>⚔️ 加入好友房间 (${profile.ranked.rank}级 ${profile.ranked.stars}星)</h3>
       <div class="field-grp"><label>1. 粘贴房主的邀请码：</label><textarea id="p2p-in-offer" rows="3" placeholder="粘贴邀请码"></textarea></div>
       <div style="margin-bottom:10px;"><button type="button" class="btn" id="m-gen" style="width:100%;background:var(--mp);color:var(--bg-main)">生成应答码</button></div>
       <div class="field-grp"><label>2. 复制下方应答码发回给房主：</label><textarea id="p2p-out-answer" rows="3" readonly></textarea></div>
@@ -772,7 +1001,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function setupDataChannel(channel, isHost, ranked) {
     channel.onopen = () => {
       closeModal();
-      const myTag = `[${profile.ranked.rank}级] ${profile.nick || "指挥官"}`;
+      const myTag = ranked ? `[${profile.ranked.rank}级] ${profile.nick || "指挥官"}` : (profile.nick || "指挥官");
       if (isHost) {
         startGame("host", myTag, "客机指挥官", ranked);
         channel.send(JSON.stringify({ type: "sync", state }));
@@ -1207,7 +1436,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const canAct = state.phase === "combat" && state.active === myRole && !passPending;
 
     document.getElementById("lbl-round").textContent = `第 ${Math.floor(state.turns / 2) + 1} 回合`;
-    document.getElementById("lbl-mode-badge").textContent = isRankedMatch ? `[排位赛 · 当前${profile.ranked.rank}级]` : "[休闲/训练]";
+    document.getElementById("lbl-mode-badge").textContent = isRankedMatch ? `[排位赛 · 当前${profile.ranked.rank}级]` : "[切磋/训练]";
     document.getElementById("lbl-turn").textContent = state.phase === "ended" ? "对局结束" : `行动方：${state.names[state.active]}`;
     document.getElementById("lbl-opp-name").textContent = `${state.names[oppRole]} (敌方)`;
     document.getElementById("lbl-opp-stats").textContent = `HP ${Math.max(0, pOpp.field[0].def)}/${MAX_HP} | 点 ${pOpp.points} | 槽 ${pOpp.slots} | 兵力 ${pOpp.troops}`;
