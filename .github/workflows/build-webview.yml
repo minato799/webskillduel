@@ -12,7 +12,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node & Java
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -30,40 +30,24 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/fallback.html
+          [ -f icon.jpg ] && cp icon.jpg www/icon.jpg
+
           cat << 'EOF' > www/index.html
           <!DOCTYPE html>
-          <html>
+          <html lang="zh-CN">
           <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-            <style>html,body{margin:0;padding:0;background:#0f172a;color:#94a3b8;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}</style>
+            <style>html,body{margin:0;padding:0;background:#111215;color:#9ca3af;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}</style>
           </head>
           <body>
-            <div id="status">正在检查版本更新...</div>
+            <div id="status">正在连接战区服务器...</div>
             <script>
               const REMOTE_URL = "https://minato799.github.io/webskillduel/index.html";
-              const CACHE_KEY = "skillduel_cached_html";
-
-              function renderHtml(html) {
-                document.open();
-                document.write(html);
-                document.close();
-              }
-
-              async function loadFallback() {
-                const cached = localStorage.getItem(CACHE_KEY);
-                if (cached) {
-                  renderHtml(cached);
-                  return;
-                }
-                const res = await fetch("./fallback.html");
-                const fallbackHtml = await res.text();
-                renderHtml(fallbackHtml);
-              }
 
               async function boot() {
                 if (!navigator.onLine) {
-                  await loadFallback();
+                  window.location.replace("./fallback.html");
                   return;
                 }
                 const controller = new AbortController();
@@ -74,17 +58,16 @@ jobs:
                     cache: "no-store"
                   });
                   clearTimeout(timer);
-                  if (!res.ok) throw new Error("HTTP " + res.status);
-                  const latestHtml = await res.text();
-                  if (latestHtml.includes("</html>")) {
-                    localStorage.setItem(CACHE_KEY, latestHtml);
-                    renderHtml(latestHtml);
+                  if (res.ok) {
+                    // 线上可通时直接跳转线上最新页面，保留完整浏览器生命周期与缓存
+                    window.location.replace(REMOTE_URL + "?v=" + Date.now());
                     return;
                   }
                 } catch (e) {
                   clearTimeout(timer);
                 }
-                await loadFallback();
+                // 超时或断网自动无缝切回本地内置版本
+                window.location.replace("./fallback.html");
               }
 
               boot();
@@ -92,27 +75,27 @@ jobs:
           </body>
           </html>
           EOF
+
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "随机技能对决" "com.minato.skillduel" --web-dir www
+          npx cap init "战争模拟器" "com.minato.warsim" --web-dir www
           npx cap add android
 
-      - name: Use Google Maven Mirror & Fix Kotlin
+      - name: Replace Android Launcher Icon
         run: |
-          sed -i 's|mavenCentral()|maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n        mavenCentral()|g' android/build.gradle
-          cat << 'EOF' >> android/app/build.gradle
+          if [ -f icon.jpg ]; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
+            for dir in android/app/src/main/res/mipmap-*; do
+              if [ -d "$dir" ]; then
+                convert icon.jpg -resize 192x192 "$dir/ic_launcher.png"
+                convert icon.jpg -resize 192x192 "$dir/ic_launcher_round.png"
+                convert icon.jpg -resize 192x192 "$dir/ic_launcher_foreground.png"
+              fi
+            done
+          fi
 
-          dependencies {
-              constraints {
-                  implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22") {
-                      because("kotlin-stdlib-jdk7 is now a part of kotlin-stdlib")
-                  }
-                  implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22") {
-                      because("kotlin-stdlib-jdk8 is now a part of kotlin-stdlib")
-                  }
-              }
-          }
-          EOF
+      - name: Build Debug APK
+        run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
@@ -120,5 +103,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: skillduel-hybrid-apk
+          name: warsim-hybrid-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
