@@ -30,7 +30,9 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/fallback.html
-          [ -f icon.jpg ] && cp icon.jpg www/icon.jpg
+          cp *.jpg www/ 2>/dev/null || true
+          cp *.png www/ 2>/dev/null || true
+          cp *.mp3 www/ 2>/dev/null || true
 
           cat << 'EOF' > www/index.html
           <!DOCTYPE html>
@@ -38,34 +40,238 @@ jobs:
           <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-            <style>html,body{margin:0;padding:0;background:#111215;color:#9ca3af;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh}</style>
+            <style>
+              * { box-sizing: border-box; user-select: none; }
+              html, body {
+                margin: 0; padding: 0; width: 100%; height: 100%;
+                background: radial-gradient(circle at center, #181a20 0%, #090a0c 100%);
+                color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif;
+                display: flex; flex-direction: column; align-items: center; justify-content: center;
+                overflow: hidden;
+              }
+
+              /* 背景微弱战术网格 */
+              .grid-bg {
+                position: fixed; inset: 0;
+                background-image:
+                  linear-gradient(rgba(245, 158, 11, 0.04) 1px, transparent 1px),
+                  linear-gradient(90deg, rgba(245, 158, 11, 0.04) 1px, transparent 1px);
+                background-size: 36px 36px;
+                pointer-events: none;
+              }
+
+              /* 第一阶段：325799 加密编号展示 */
+              #stage-code {
+                position: relative; z-index: 5;
+                display: flex; flex-direction: column; align-items: center;
+                transition: opacity 0.35s ease, transform 0.35s ease;
+              }
+              #stage-code.hidden {
+                opacity: 0; transform: scale(1.18); pointer-events: none; position: absolute;
+              }
+              .code-tag {
+                font-size: 11px; letter-spacing: 4px; color: #9ca3af;
+                margin-bottom: 8px; text-transform: uppercase;
+              }
+              #code-digits {
+                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                font-size: 54px; font-weight: 900; letter-spacing: 8px;
+                color: #fbbf24;
+                text-shadow: 0 0 22px rgba(251, 191, 36, 0.7), 0 3px 0 #78350f;
+                padding-left: 8px;
+              }
+              .code-line {
+                width: 180px; height: 2px; margin-top: 10px;
+                background: linear-gradient(90deg, transparent, #fbbf24, transparent);
+                animation: line-expand 0.6s ease-out forwards;
+              }
+
+              /* 第二阶段：图标 + 游戏名字 + 雷达加载 */
+              #stage-brand {
+                position: relative; z-index: 5;
+                display: flex; flex-direction: column; align-items: center;
+                opacity: 0; transform: scale(0.88);
+                transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+                pointer-events: none;
+              }
+              #stage-brand.active {
+                opacity: 1; transform: scale(1); pointer-events: auto;
+              }
+
+              .loader-core {
+                position: relative; width: 132px; height: 132px;
+                display: flex; align-items: center; justify-content: center;
+                margin-bottom: 18px;
+              }
+              .radar-ring-outer {
+                position: absolute; inset: 0; border-radius: 50%;
+                border: 2px dashed rgba(245, 158, 11, 0.45);
+                animation: spin-cw 8s linear infinite;
+              }
+              .radar-ring-inner {
+                position: absolute; inset: 12px; border-radius: 50%;
+                border: 2px solid transparent;
+                border-top-color: #fbbf24;
+                border-right-color: rgba(251, 191, 36, 0.3);
+                animation: spin-ccw 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+              }
+              .brand-icon {
+                width: 76px; height: 76px; border-radius: 16px;
+                object-fit: cover; position: relative; z-index: 2;
+                border: 2px solid rgba(251, 191, 36, 0.7);
+                box-shadow: 0 0 24px rgba(245, 158, 11, 0.55);
+              }
+              .brand-icon-fallback {
+                width: 76px; height: 76px; border-radius: 16px;
+                background: #111; border: 2px solid #fbbf24;
+                display: flex; align-items: center; justify-content: center;
+                font-size: 32px; font-weight: 900; color: #fbbf24;
+                position: relative; z-index: 2;
+              }
+
+              .game-title {
+                font-size: 28px; font-weight: 900; letter-spacing: 5px;
+                color: #f9fafb;
+                text-shadow: 0 2px 12px rgba(251, 191, 36, 0.45);
+                margin-bottom: 6px; padding-left: 5px;
+              }
+              .game-sub {
+                font-size: 11px; letter-spacing: 3px; color: #fbbf24;
+                margin-bottom: 20px; opacity: 0.85;
+              }
+
+              .progress-wrap {
+                width: 240px; height: 4px; background: rgba(255, 255, 255, 0.08);
+                border-radius: 2px; overflow: hidden; position: relative;
+              }
+              .progress-bar {
+                width: 45%; height: 100%;
+                background: linear-gradient(90deg, transparent, #f59e0b, #fde047);
+                border-radius: 2px;
+                animation: bar-scan 1.2s ease-in-out infinite;
+              }
+              #status {
+                margin-top: 12px; font-size: 12px; letter-spacing: 2px;
+                color: #9ca3af;
+              }
+
+              body.fade-out {
+                opacity: 0; transform: scale(1.04);
+                transition: opacity 0.28s ease, transform 0.28s ease;
+              }
+
+              @keyframes line-expand { from { width: 0; opacity: 0; } to { width: 180px; opacity: 1; } }
+              @keyframes spin-cw { to { transform: rotate(360deg); } }
+              @keyframes spin-ccw { to { transform: rotate(-360deg); } }
+              @keyframes bar-scan {
+                0% { transform: translateX(-110%); }
+                100% { transform: translateX(240%); }
+              }
+            </style>
           </head>
           <body>
-            <div id="status">正在连接战区服务器...</div>
+            <div class="grid-bg"></div>
+
+            <!-- 第一阶段：先显示 325799 -->
+            <div id="stage-code">
+              <div class="code-tag">SECTOR ID</div>
+              <div id="code-digits">000000</div>
+              <div class="code-line"></div>
+            </div>
+
+            <!-- 第二阶段：再显示图标和游戏名字 -->
+            <div id="stage-brand">
+              <div class="loader-core">
+                <div class="radar-ring-outer"></div>
+                <div class="radar-ring-inner"></div>
+                <img src="icon.jpg" class="brand-icon" alt="战争模拟器"
+                     onerror="this.style.display='none';document.getElementById('icon-fb').style.display='flex';" />
+                <div id="icon-fb" class="brand-icon-fallback" style="display:none;">67</div>
+              </div>
+              <div class="game-title">战争模拟器</div>
+              <div class="game-sub">WAR SIMULATOR · 325799</div>
+              <div class="progress-wrap">
+                <div class="progress-bar"></div>
+              </div>
+              <div id="status">正在连接战区指挥部...</div>
+            </div>
+
             <script>
               const REMOTE_URL = "https://minato799.github.io/webskillduel/index.html";
+              const TARGET_CODE = "325799";
+              const digitsEl = document.getElementById("code-digits");
+              const stageCode = document.getElementById("stage-code");
+              const stageBrand = document.getElementById("stage-brand");
+              const statusEl = document.getElementById("status");
+
+              // 第一阶段动画：数字乱码快速解密定格为 325799
+              function playCodeIntro() {
+                return new Promise(resolve => {
+                  let frame = 0;
+                  const totalFrames = 18;
+                  const timer = setInterval(() => {
+                    frame++;
+                    let out = "";
+                    for (let i = 0; i < TARGET_CODE.length; i++) {
+                      if (frame >= (i + 1) * 2.6) {
+                        out += TARGET_CODE[i];
+                      } else {
+                        out += Math.floor(Math.random() * 10);
+                      }
+                    }
+                    digitsEl.textContent = out;
+                    if (frame >= totalFrames) {
+                      clearInterval(timer);
+                      digitsEl.textContent = TARGET_CODE;
+                      // 325799 定格展示 750ms 后，切换显示图标和游戏名
+                      setTimeout(() => {
+                        stageCode.classList.add("hidden");
+                        stageBrand.classList.add("active");
+                        resolve();
+                      }, 750);
+                    }
+                  }, 35);
+                });
+              }
+
+              function enterGame(targetUrl) {
+                statusEl.textContent = "战区就绪，正在部署...";
+                document.body.classList.add("fade-out");
+                setTimeout(() => {
+                  window.location.replace(targetUrl);
+                }, 260);
+              }
 
               async function boot() {
-                if (!navigator.onLine) {
-                  window.location.replace("./fallback.html");
-                  return;
-                }
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 3500);
-                try {
-                  const res = await fetch(REMOTE_URL + "?t=" + Date.now(), {
-                    signal: controller.signal,
-                    cache: "no-store"
-                  });
-                  clearTimeout(timer);
-                  if (res.ok) {
-                    window.location.replace(REMOTE_URL + "?v=" + Date.now());
-                    return;
+                // 并行执行：一边播放“325799 -> 图标+名字”动画，一边后台检测网络
+                const animSequence = (async () => {
+                  await playCodeIntro();
+                  // 图标和名字展示至少 1000ms，保证视觉完整
+                  await new Promise(r => setTimeout(r, 1000));
+                })();
+
+                const netCheck = (async () => {
+                  if (!navigator.onLine) return "./fallback.html";
+                  const controller = new AbortController();
+                  const timer = setTimeout(() => controller.abort(), 3500);
+                  try {
+                    const res = await fetch(REMOTE_URL + "?t=" + Date.now(), {
+                      signal: controller.signal,
+                      cache: "no-store"
+                    });
+                    clearTimeout(timer);
+                    if (res.ok) return REMOTE_URL + "?v=" + Date.now();
+                  } catch (e) {
+                    clearTimeout(timer);
                   }
-                } catch (e) {
-                  clearTimeout(timer);
+                  return "./fallback.html";
+                })();
+
+                const [, targetUrl] = await Promise.all([animSequence, netCheck]);
+                if (targetUrl === "./fallback.html") {
+                  statusEl.textContent = "启用本地离线沙盘...";
                 }
-                window.location.replace("./fallback.html");
+                enterGame(targetUrl);
               }
 
               boot();
